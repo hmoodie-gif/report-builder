@@ -1,4 +1,4 @@
-"""Load a research item's Markdown drafts into its desktop workspace, as builder drafts.
+"""Load a research item's Markdown drafts into its workspace store, as builder drafts.
 
 Usage: python -I import_draft.py <workspace id | all> [--force] [--dry-run]
 

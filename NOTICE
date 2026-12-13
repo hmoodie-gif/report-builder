@@ -8,25 +8,17 @@ Third-party material
 The full list, with versions, where each item ships and its licence, is in
 docs/release/licences.md in the source repository.
 
-1. Agent skills under .claude/skills/ (source repository only)
-   Engineering and productivity skills by Matt Pocock, used under the MIT
-   License. Copyright (c) 2026 Matt Pocock. The licence text is in
-   .claude/skills/MATTPOCOCK-LICENSE; the source and version are in
-   .claude/skills/README.md. The skill report-builder-pack in the same
-   folder is TIA's own work, under Apache-2.0.
-
-2. IBM Plex Sans Condensed and IBM Plex Mono
+1. IBM Plex Sans Condensed and IBM Plex Mono
    Copyright IBM Corp., licensed under the SIL Open Font License 1.1
    (https://openfontlicense.org), with Reserved Font Name "Plex". The Latin1
    subsets of Sans Condensed 400, 500, 600 and 700 and Mono 400, 500 and 600
    (woff2, from IBM's npm packages @ibm/plex-sans-condensed 3.0.0 and
-   @ibm/plex-mono 2.5.0, https://github.com/IBM/plex) are in engine/fonts/,
-   copied to design-system/project/assets/fonts/, with the licence text in
-   OFL.txt beside them. build.py inlines them into every built page (and
+   @ibm/plex-mono 2.5.0, https://github.com/IBM/plex) are in engine/fonts/, with
+   the licence text in OFL.txt beside them. build.py inlines them into every built page (and
    mcp/build.js into the inline card view) under a comment carrying this
    copyright and licence notice. They are unmodified.
 
-3. Model Context Protocol SDKs (MCP App and ChatGPT plugin, runtime)
+2. Model Context Protocol SDKs (MCP App and ChatGPT plugin, runtime)
    @modelcontextprotocol/server, /client and /core 2.4.0 (package.json:
    Apache-2.0) and @modelcontextprotocol/ext-apps 2.1.0 (package.json: MIT).
    Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects,
@@ -35,7 +27,7 @@ docs/release/licences.md in the source repository.
    contributions whose authors have not agreed to relicense stay under the
    MIT License. Both licence texts are in each package's LICENSE file.
 
-4. Other npm packages (MCP App and ChatGPT plugin, runtime)
+3. Other npm packages (MCP App and ChatGPT plugin, runtime)
    zod 4.6.7, Copyright (c) 2025 Colin McDonnell, MIT License.
    Pulled in by the MCP SDKs: jose 6.2.19 (Copyright (c) 2018 Filip Skokan),
    eventsource 3.0.7, eventsource-parser 3.1.1, pkce-challenge 5.0.2,
@@ -53,7 +45,7 @@ docs/release/licences.md in the source repository.
      bundle the packages they use, and THIRD-PARTY-LICENSES.txt beside this
      file holds each bundled package's licence text.
 
-5. Source text in the AI Attack Framework (Artex) example
+4. Source text in the AI Attack Framework (Artex) example
    packs/artex/evidence/sources/ in the source repository, and its copy in
    the Claude plugin (skills/open-example/references/artex-sources/), hold
    the text of the public reports, articles and project pages the example
@@ -65,9 +57,8 @@ docs/release/licences.md in the source repository.
    draft come from the same sources. The extraction notes at the top of
    each file, the findings and the example report are TIA's own work.
 
-6. Development tools (not shipped in any install)
-   Electron and electron-builder (desktop/, paused; MIT License), esbuild
-   (Copyright (c) 2020 Evan Wallace, MIT License), @anthropic-ai/mcpb
+5. Development tools (not shipped in any install)
+   esbuild (Copyright (c) 2020 Evan Wallace, MIT License), @anthropic-ai/mcpb
    (Copyright 2025 Anthropic, PBC, MIT License) and Playwright (Copyright
    Microsoft Corporation, Apache-2.0) are installed with npm or pip to
    build and test, and are not copied into this repository.

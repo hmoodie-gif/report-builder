@@ -4,7 +4,7 @@ build.py calls add_vulnerability_cards(manifest, data) after a folder pack's ext
 If the pack has a type with role "vulnerability", each CVE ID named in any card's text gets a card of that type:
 - id and title = the CVE ID; refs = every card that names it (so those cards show it under "Referenced by");
 - a CVSS score, version or vector only where the evidence states it in the same sentence as that CVE alone
-  (never looked up or recalled, docs/adr/0003); a stated v3.x vector is scored by the FIRST formula;
+  (never looked up or recalled); a stated v3.x vector is scored by the FIRST formula;
 - flags (fact "Check") for a stated score that differs from its vector and for different scores across cards;
 - a verbatim quote and citation from the first quoted card whose quote names the CVE; a link to the NVD record.
 It only adds cards (and completes a pack's own card with the same CVE id); it never changes or removes another card.

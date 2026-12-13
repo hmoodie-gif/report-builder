@@ -1,5 +1,5 @@
 // The MCP server itself (server.js runs it over stdio): the UI resource, the model-facing tools (tools.js) and the
-// app-only host ops (ops.js). Spec #31, ticket #32, ADR 0004.
+// app-only host ops (ops.js). Spec #31, ticket #32.
 import fs from 'node:fs';
 import path from 'node:path';
 import {McpServer} from '@modelcontextprotocol/server';

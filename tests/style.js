@@ -1,4 +1,4 @@
-/* Headless test of the report's style (#69, ADR 0008): meta/style, the Style dialog in Settings, the header mark, the dates the page shows, and
+/* Headless test of the report's style (#69): meta/style, the Style dialog in Settings, the header mark, the dates the page shows, and
    every prompt the page sends through a recording `sample` host (runtime-stub.js, window.__SAMPLE__). Run by run_runtime.py on the STYLE seed.
    Every line is "ok ..." or "FAIL ...". */
 (function(){

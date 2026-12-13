@@ -1,6 +1,6 @@
 // npm run pack: builds the Claude Desktop install bundle, dist/tia-report-builder-<version>.mcpb (ticket #37, mcp/INSTALL.md).
-// The bundle is self-contained: the server, the built bridge, the production node_modules, the desktop/lib files the
-// server requires, and a freshly built base template page, laid out as in this repo (mcp/, desktop/lib/,
+// The bundle is self-contained: the server, the built bridge, the production node_modules, the lib/ files the
+// server requires, and a freshly built base template page, laid out as in this repo (mcp/, lib/,
 // packs/base/dist/) so the server's relative paths hold. Workspace pages are not in it: with the Research folder set,
 // they are read from the pack's own folder (<Research>/builder-packs/<pack>/dist/) on the user's disk.
 //   node pack.js                   build everything, validate with the official mcpb tooling, pack
@@ -94,22 +94,22 @@ for (const dir of tops){
 }
 say(`pack: ${prod.size} production packages`);
 
-// desktop/lib files the server requires (relative requires followed), so ../../desktop/lib resolves inside the bundle
-const DESKTOP_LIB = path.join(BUILDER, 'desktop', 'lib');
+// lib/ files the server requires (relative requires followed), so ../../lib resolves inside the bundle
+const SHARED_LIB = path.join(BUILDER, 'lib');
 const needed = new Set();
 const requiresIn = (file, re) => [...fs.readFileSync(file, 'utf8').matchAll(re)].map(m => m[1]);
-const addDesktop = name => {
-  const f = path.join(DESKTOP_LIB, name.endsWith('.js') ? name : name + '.js');
+const addShared = name => {
+  const f = path.join(SHARED_LIB, name.endsWith('.js') ? name : name + '.js');
   if (needed.has(f)) return;
   if (!fs.existsSync(f)) die(`the server requires ${f}, which is missing`);
   needed.add(f);
-  for (const n of requiresIn(f, /require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) addDesktop(n);
+  for (const n of requiresIn(f, /require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) addShared(n);
 };
 const serverFiles = [path.join(MCP, 'server.js'), ...fs.readdirSync(path.join(MCP, 'lib')).filter(f => f.endsWith('.js')).map(f => path.join(MCP, 'lib', f))];
-for (const f of serverFiles) for (const n of requiresIn(f, /['"](?:\.\.\/)+desktop\/lib\/([^'"]+)['"]/g)) addDesktop(n);
-for (const f of needed) copy(f, path.join(STAGE, 'desktop', 'lib', path.basename(f)));
-fs.writeFileSync(path.join(STAGE, 'desktop', 'package.json'), JSON.stringify({private: true, type: 'commonjs'}, null, 2) + '\n');
-say(`pack: desktop/lib: ${[...needed].map(f => path.basename(f)).join(', ')}`);
+for (const f of serverFiles) for (const n of requiresIn(f, /['"](?:\.\.\/)+lib\/([^'"]+)['"]/g)) addShared(n);
+for (const f of needed) copy(f, path.join(STAGE, 'lib', path.basename(f)));
+fs.writeFileSync(path.join(STAGE, 'lib', 'package.json'), JSON.stringify({private: true, type: 'commonjs'}, null, 2) + '\n');
+say(`pack: lib: ${[...needed].map(f => path.basename(f)).join(', ')}`);
 
 copy(basePage, path.join(STAGE, 'packs', 'base', 'dist', 'report-builder.html'));
 for (const f of ['LICENSE', 'NOTICE']) copy(path.join(BUILDER, f), path.join(STAGE, f));
@@ -122,7 +122,7 @@ const manifest = {
   display_name: 'TIA Report Builder',
   version: PKG.version,
   description: 'Opens a TIA report\'s builder inside Claude: drafts, evidence cards and framework, saved in the report\'s own folder.',
-  long_description: 'The TIA report builder as an MCP App. With your Research folder set, every builder workspace in builder-packs/workspaces.json opens from its built page, and its drafts are the same files the desktop app uses (<item>/builder/store/). Standalone reports on the base template are kept in the reports folder. Ask Claude to open a report.',
+  long_description: 'The TIA report builder as an MCP App. With your Research folder set, every builder workspace in builder-packs/workspaces.json opens from its built page, with its drafts in <item>/builder/store/. Standalone reports on the base template are kept in the reports folder. Ask Claude to open a report.',
   author: {name: 'Threat Informed Advisory (TIA)'},
   license: 'Apache-2.0',
   icon: 'icon.png',

@@ -24,13 +24,13 @@ SRC_KEY = re.compile(r"[A-Za-z][A-Za-z0-9-]{2,63}")  # a source citekey (engine 
 CITE_LOC = re.compile(r"(?:pp?\.|§)\s?\S")  # a cites location (engine SRC_LOC)
 CITE_ROLES = ("supports", "qualifies", "contradicts", "context")  # engine SRC_ROLES
 # The pack format this builder reads (pack.json and a runtime builder's pack/manifest carry it as formatVersion; missing means 1).
-# The same number is 'pack/manifest' in desktop/lib/formats.js, the registry of every document kind (#50); tests/test_formats.py keeps them equal.
+# The same number is 'pack/manifest' in lib/formats.js, the registry of every document kind (#50); tests/test_formats.py keeps them equal.
 PACK_FORMAT = 1
 GLYPHS = ("square", "diamond", "triangle", "disc", "quote", "hexagon", "target", "ring", "half", "bracket", "shield")
 
 # The shared contract (#51): reason codes and sentences, and the limits the page keeps (engine/template.html: RT_*, rtCard, rtTable, rtManifest, sanitize).
 REASONS = json.loads((Path(__file__).resolve().parent / "schema" / "reasons.json").read_text(encoding="utf-8"))["reasons"]
-CARD_FORMAT = TABLE_FORMAT = 1  # 'cards/*' and 'tables/*' in desktop/lib/formats.js; tests/test_schema.py keeps them equal
+CARD_FORMAT = TABLE_FORMAT = 1  # 'cards/*' and 'tables/*' in lib/formats.js; tests/test_schema.py keeps them equal
 RT_ID = re.compile(r"(?=.{1,64}\Z)[A-Za-z0-9](?:[A-Za-z0-9._:-]| (?=[A-Za-z0-9._:-]))*")
 RT_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,23}")
 RT_URL = re.compile(r"https?://[^\s\"'<>]+", re.I)
@@ -434,7 +434,7 @@ def validate(manifest, data):
     runtime = manifest.get("runtime") is True  # the base template: its evidence and its ticket arrive later, in the artifact database
     j = manifest.get("jira") or {}
     if not j:
-        pass  # optional since 2026-11-25 (Heath): the reports no longer link to a Jira ticket
+        pass  # optional: a report need not link to a Jira ticket
     elif not re.fullmatch(r"[A-Z][A-Z0-9]+-\d+", str(j.get("key", ""))):
         p.append("manifest: 'jira.key' must look like PROJ-123 when 'jira' is given")
     elif not str(j.get("url", "")).startswith("https://") or not str(j["url"]).endswith("/" + j["key"]):
@@ -461,7 +461,7 @@ def validate(manifest, data):
     elif fv > PACK_FORMAT:
         p.append(f"manifest: formatVersion {fv} is newer than this builder reads (format {PACK_FORMAT}): update the Report Builder to build this pack")
     if "attack" in manifest:
-        w.append("manifest: 'attack' is ignored: ATT&CK ID checks were taken out of the builder on 2026-12-08 (BACKLOG.md)")
+        w.append("manifest: 'attack' is ignored: the builder does not check ATT&CK IDs")
     if p:
         return p, w
     try:

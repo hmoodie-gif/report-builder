@@ -35361,8 +35361,8 @@ var require2, W, Store, ID, ReportError, Reports;
 var init_reports = __esm({
   "lib/reports.js"() {
     require2 = createRequire(import.meta.url);
-    W = require2("../../desktop/lib/workspaces.js");
-    ({ Store } = require2("../../desktop/lib/store.js"));
+    W = require2("../../lib/workspaces.js");
+    ({ Store } = require2("../../lib/store.js"));
     ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
     ReportError = class extends Error {
       constructor(code, message) {
@@ -35496,7 +35496,7 @@ var replaceFile, RUN, MAX_LOG, MAX_RECOVER, KEY, SEG, err, currentView, Feed, fe
 var init_live = __esm({
   "lib/live.js"() {
     init_zod();
-    ({ replaceFile } = createRequire2(import.meta.url)("../../desktop/lib/store.js"));
+    ({ replaceFile } = createRequire2(import.meta.url)("../../lib/store.js"));
     RUN = crypto2.randomBytes(4).toString("hex");
     MAX_LOG = 2e3;
     MAX_RECOVER = 4 * 1024 * 1024;
@@ -35927,7 +35927,7 @@ function quotedSpans(text) {
 var FORMATS, up, ToolError, baked, EDIT_STR, EDIT_LIST, str, clip, QUOTES, ws, CITEKEY;
 var init_evidence = __esm({
   "lib/evidence.js"() {
-    FORMATS = createRequire3(import.meta.url)("../../desktop/lib/formats.js");
+    FORMATS = createRequire3(import.meta.url)("../../lib/formats.js");
     up = (kind, doc) => {
       try {
         return FORMATS.upgrade(kind, doc);
@@ -35949,7 +35949,7 @@ var init_evidence = __esm({
       s = str(s);
       return s.length > n ? s.slice(0, n) + "\u2026" : s;
     };
-    QUOTES = createRequire3(import.meta.url)("../../desktop/lib/quote-match.js");
+    QUOTES = createRequire3(import.meta.url)("../../lib/quote-match.js");
     ws = (s) => str(s).normalize("NFC").replace(/\s+/g, " ").trim();
     CITEKEY = /^[A-Za-z][A-Za-z0-9-]{2,63}$/;
   }

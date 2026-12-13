@@ -1,4 +1,4 @@
-"""No prompt names a fixed language variant or author (issue #69, ADR 0008).
+"""No prompt names a fixed language variant or author (issue #69).
 
 Every Claude prompt takes its spelling, voice and author from the report's style (engine/template.html, styleLines and claudePrompt).
 It also checks that validate_pack.py knows the same style choices as the page.
@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# the files that hold prompt text: the page, and the system prompts of the MCP App and the desktop app
-FILES = ["engine/template.html", "mcp/lib/ops-export.js", "mcp/bridge/host-extras.js", "desktop/lib/claude.js"]
+# the files that hold prompt text: the page, and the system prompts of the MCP App
+FILES = ["engine/template.html", "mcp/lib/ops-export.js", "mcp/bridge/host-extras.js"]
 FIXED = re.compile(r"Australian|British English|American English|US English|\bTIA\b|TIA's|['\"`]en-(?:AU|GB|US)['\"`]")
 TABLE = re.compile(r"// STYLE-TABLE\n.*?// /STYLE-TABLE\n", re.S)
 

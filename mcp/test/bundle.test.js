@@ -52,7 +52,7 @@ async function readPage(c, report){
 
 test('the bundle validates and holds what the server needs, laid out as in the repo', {skip}, () => {
   assert.ok(mcpb.validateManifest(path.join(ext, 'manifest.json')), 'official manifest validation');
-  for (const f of ['mcp/server.js', 'mcp/lib/app.js', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'desktop/lib/store.js', 'desktop/lib/workspaces.js',
+  for (const f of ['mcp/server.js', 'mcp/lib/app.js', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js',
     'packs/base/dist/report-builder.html', 'mcp/node_modules/@modelcontextprotocol/server/package.json', 'mcp/node_modules/zod/package.json', 'LICENSE', 'NOTICE'])
     assert.ok(fs.existsSync(path.join(ext, f)), f);
   for (const f of ['mcp/test', 'mcp/bridge', 'mcp/node_modules/esbuild', 'mcp/node_modules/@anthropic-ai'])

@@ -1,4 +1,4 @@
-/* A stand-in host frame for the page: window.__rbHost {invoke(op, args), on(event, cb)}, as the desktop app's preload and the MCP App bridge give it.
+/* A stand-in host frame for the page: window.__rbHost {invoke(op, args), on(event, cb)}, as the MCP App bridge gives it.
    The page turns it into window.claude.use(name) (engine/template.html, rbHostClaude). Run by run_runtime.py with tests/host.js.
    window.__HOST__ picks what this host offers: {display: {mode, available, theme}, links: true, context: true, recover: {<key>: data} | true, has: true}.
    Anything it does not offer rejects with code 'unsupported_op', like the bridge. window.__host records calls and lets a test fire events. */

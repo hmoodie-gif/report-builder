@@ -93,7 +93,7 @@ for name, (pdir, where) in packs.items():
         failed.append(f"{name}: card edits test")
     if subprocess.run(py + [str(HERE / "tests" / "run_overflow.py"), str(built)]).returncode:
         failed.append(f"{name}: overflow (sideways scroll)")
-    if not any(f.startswith(name + ":") for f in failed):  # passed: this is the build the desktop app opens
+    if not any(f.startswith(name + ":") for f in failed):  # passed: this becomes dist/stable.html, the build the MCP App opens
         shutil.copyfile(built, pdir / "dist" / "stable.html")
 # The MCP App (mcp/): runs after the packs, so the base page it opens is freshly built. Optional: a Python-only setup skips it.
 mcp, npm = HERE / "mcp", shutil.which("npm")

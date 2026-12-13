@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TIA report builder as an MCP App: a local stdio MCP server (spec #31, ticket #32, ADR 0004).
+// TIA report builder as an MCP App: a local stdio MCP server (spec #31, ticket #32).
 //   node server.js --research "C:\Users\me\Documents\Research"     every builder workspace in workspaces.json
 //   node server.js --reports "C:\Users\me\Documents\TIA reports"    standalone reports on the base template
 // One model-facing tool (open_report, lib/tools.js) shows the builder; the page reaches its store through app-only

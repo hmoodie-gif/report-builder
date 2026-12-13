@@ -84,7 +84,7 @@ test('plugin.json and mcp.json follow the portable plugin layout with a local st
   assert.equal(s.command, 'node');
   assert.equal(s.args[0], '${PLUGIN_ROOT}/mcp/lib/server.mjs');
   assert.equal(s.cwd, '${PLUGIN_ROOT}');
-  for (const f of ['mcp/lib/server.mjs', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'desktop/lib/store.js', 'desktop/lib/workspaces.js', 'packs/base/dist/report-builder.html', 'LICENSE', 'NOTICE'])
+  for (const f of ['mcp/lib/server.mjs', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js', 'packs/base/dist/report-builder.html', 'LICENSE', 'NOTICE'])
     assert.ok(fs.existsSync(path.join(PLUGIN, f)), f);
   // the licence text of each bundled npm package travels with the bundle (esbuild drops the packages' own files)
   const third = fs.readFileSync(path.join(PLUGIN, 'THIRD-PARTY-LICENSES.txt'), 'utf8');

@@ -1,5 +1,5 @@
-"""Word-for-word quote check for the report-builder plugin's skills: the builder's quote matcher (desktop/lib/quote-match.js,
-ADR 0005) in Python, held to the same shared test vectors (tests/quote-vectors.json).
+"""Word-for-word quote check for the report-builder plugin's skills: the builder's quote matcher (lib/quote-match.js)
+in Python, held to the same shared test vectors (tests/quote-vectors.json).
 
 The rule: Unicode NFKC, Markdown link targets and HTML tags removed, soft hyphens removed, lower case, then only letters a-z
 and digits kept (and Japanese kana, CJK ideographs and Hangul when the quote holds any). So curly quotes, dashes, line breaks,
@@ -132,7 +132,7 @@ def cited_indexes(order, loc):
 
 
 def check_quote(quote, location, source):
-    """-> {"status", "found_at"}: the same answer as checkQuote() in desktop/lib/quote-match.js."""
+    """-> {"status", "found_at"}: the same answer as checkQuote() in lib/quote-match.js."""
     src = source if isinstance(source, Prepared) else Prepared(source)
     if src.empty:
         return {"status": "no-text", "found_at": []}

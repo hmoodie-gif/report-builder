@@ -1,4 +1,4 @@
-/* Headless test of the Framework tab (Why, Sections, Flow, Review: PLAN-framework-flow.md, issues #10 to #13) on a runtime build, against the in-memory
+/* Headless test of the Framework tab (Why, Sections, Flow, Review: issues #10 to #13) on a runtime build, against the in-memory
    database in runtime-stub.js. Run by run_runtime.py with a seeded Markdown framework and cards. Every line is "ok ..." or "FAIL ...". */
 (function(){
   const out = [], $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];

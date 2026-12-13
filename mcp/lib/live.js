@@ -1,7 +1,7 @@
 // Live changes (F55) and crash-recovery copies (F54) for the MCP App: ticket #34. Added to OPS in ops.js.
 //
 // Live changes. The open page must see store changes it did not make: a model-facing tool writing through this server,
-// the desktop app or a Claude session editing the JSON files. A host cannot push to the view on its own, so the bridge
+// a Claude session editing the JSON files. A host cannot push to the view on its own, so the bridge
 // polls the app-only op db.changes while the page is visible (bridge/bridge.js) and fires the page's db.change for each
 // path. Here each report's store has a change feed: every change gets a sequence number, and the cursor the bridge holds
 // is "<server run>.<seq>". A change made by a view's own call is tagged with that view's id (asView, set by app.js around
@@ -15,7 +15,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {z} from 'zod';
 import {createRequire} from 'node:module';
-const {replaceFile} = createRequire(import.meta.url)('../../desktop/lib/store.js'); // rename that waits out a Windows lock
+const {replaceFile} = createRequire(import.meta.url)('../../lib/store.js'); // rename that waits out a Windows lock
 
 const RUN = crypto.randomBytes(4).toString('hex'); // a cursor from an earlier run of the server is not comparable
 const MAX_LOG = 2000;                              // changes kept per report; a cursor older than that gets every path
@@ -38,7 +38,7 @@ class Feed {
   constructor(store){
     this.store = store; this.seq = 0; this.log = []; this.known = new Map(); this.stamps = null;
     store.onChange(p => this.note(p, currentView));
-    store.watch(); // changes from outside this server (the desktop app, a file edit) as they happen; scan() on each poll as well
+    store.watch(); // changes from outside this server (a file edit) as they happen; scan() on each poll as well
   }
   text(p){ try { return fs.readFileSync(this.store.file(p), 'utf8'); } catch (e) { return null; } }
   note(p, by){

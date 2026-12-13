@@ -1,4 +1,4 @@
-// OpenAI MCP Extensions display mode hints for the UI resources (ticket #142, spec #141, ADR 0012).
+// OpenAI MCP Extensions display mode hints for the UI resources (ticket #142, spec #141).
 // ChatGPT reads _meta["openai/ui"] on a UI resource's contents (github.com/openai/mcp-extensions docs/spec.md, "Display
 // modes"); it is a hint the host may ignore, and other hosts (Claude) ignore the key. The builder page prefers full
 // screen and the inline card view prefers inline; either may be shown both ways.

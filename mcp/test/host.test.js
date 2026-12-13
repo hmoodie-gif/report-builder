@@ -87,7 +87,7 @@ test('a change made behind the page\'s back reaches the open page', {skip: SKIP}
   const r = await client.callTool({name: 'rb_db_set', arguments: {report: id, path: 'drafts/main', data: doc}});
   assert.ok(!r.isError);
   assert.equal(await v.until(`JSON.stringify(state.sections).includes('Changed by a tool')`, 8000), true, 'the page shows the tool\'s change');
-  // 2. a file edit, as the desktop app or a Claude session writes
+  // 2. a file edit, as a Claude session writes
   doc.sections[0].title = 'Changed in the file'; doc.updatedAt = new Date().toISOString();
   fs.writeFileSync(draftFile(id), JSON.stringify(doc, null, 1));
   assert.equal(await v.until(`JSON.stringify(state.sections).includes('Changed in the file')`, 8000), true, 'the page shows the file edit');

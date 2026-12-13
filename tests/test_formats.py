@@ -1,6 +1,6 @@
 """Format versions (#50): the registry, the validator and the stored documents agree.
 
-- validate_pack.py's PACK_FORMAT equals the 'pack/manifest' version in desktop/lib/formats.js (the one registry of document kinds).
+- validate_pack.py's PACK_FORMAT equals the 'pack/manifest' version in lib/formats.js (the one registry of document kinds).
 - validate_pack.py refuses a pack whose formatVersion is newer than it reads, and names it; a pack without one is format 1.
 - Every committed fixture (tests/fixtures/formats/store) is a known kind, and every kind has a fixture.
 - The example report's store (packs/artex/example/store) carries the current version on every document.
@@ -32,14 +32,14 @@ def store_docs(folder):
 
 
 def registry(paths):
-    """{kinds: {kind: [current, field]}, kindOf: {path: kind}} from desktop/lib/formats.js, through Node."""
+    """{kinds: {kind: [current, field]}, kindOf: {path: kind}} from lib/formats.js, through Node."""
     js = ("const F = require(process.argv[1]); const paths = JSON.parse(process.argv[2]);"
           "console.log(JSON.stringify({kinds: Object.fromEntries(F.kinds.map(k => [k, [F.current(k), F.field(k)]])), kindOf: Object.fromEntries(paths.map(p => [p, F.kindOf(p)]))}));")
-    r = subprocess.run(["node", "-e", js, str(ROOT / "desktop" / "lib" / "formats.js"), json.dumps(paths)], capture_output=True, text=True, check=True)
+    r = subprocess.run(["node", "-e", js, str(ROOT / "lib" / "formats.js"), json.dumps(paths)], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
 
-@unittest.skipUnless(shutil.which("node"), "Node.js is needed to read desktop/lib/formats.js")
+@unittest.skipUnless(shutil.which("node"), "Node.js is needed to read lib/formats.js")
 class Formats(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -49,7 +49,7 @@ class Formats(unittest.TestCase):
         cls.reg = registry(sorted(set(cls.fixtures) | set(cls.example)))
 
     def test_pack_format_matches_the_registry(self):
-        self.assertEqual(self.vp.PACK_FORMAT, self.reg["kinds"]["pack/manifest"][0], "validate_pack.py PACK_FORMAT differs from 'pack/manifest' in desktop/lib/formats.js")
+        self.assertEqual(self.vp.PACK_FORMAT, self.reg["kinds"]["pack/manifest"][0], "validate_pack.py PACK_FORMAT differs from 'pack/manifest' in lib/formats.js")
         self.assertEqual(self.reg["kinds"]["pack/manifest"][1], "formatVersion")
 
     def test_validator_reads_format_versions(self):

@@ -1,4 +1,4 @@
-// The Claude edit setting and direct edits from the chat (ticket #144, spec #141; ADR 0011's rules, DATA-MODEL.md
+// The Claude edit setting and direct edits from the chat (ticket #144, spec #141; DATA-MODEL.md
 // "Claude edits"). The same documents the page reads and writes:
 //   meta/settings                 {v: 1, claudeEdits: 'suggest' | 'direct', refOrder?}: Suggest only (the default) or Edit directly;
 //                                 refOrder ('first' | 'alpha', #46) is the page's references order, kept as it is
@@ -219,7 +219,7 @@ export function registerSettingsTools(server, {reports}){
   }, async () => out(settingsRead(reports)));
 
   // Only ChatGPT's settings page calls this: hidden from the model (MCP Apps visibility "app"), so the assistant can never
-  // change a report's edit setting itself (ADR 0011).
+  // change a report's edit setting itself.
   server.registerTool(SETTINGS_UPDATE, {
     title: 'Change Report Builder settings',
     description: 'Called by the plugin\'s settings page when the analyst changes a report\'s edit setting. Never call it from a conversation.',

@@ -5,7 +5,7 @@ A tool that guides an analyst from the purpose of a CTI report to a finished, ev
 ## Learning the tool
 
 **How to use**:
-The leftmost tab of every builder: the analyst's guide to the whole tool, in chapters, with animated diagrams, annotated screenshots of the AI Attack Framework report and a **Show me** button per chapter. It opens by itself the first time a builder is opened, then Build is the default (spec #164).
+The leftmost tab of every builder: the analyst's guide to the whole tool, in chapters, with animated diagrams, annotated screenshots of the AI Attack Framework report and a **Show me** button per chapter. It opens by itself the first time a builder is opened, then Build is the default.
 _Avoid_: tutorial, onboarding, user flow (the map artifact's tab, which it replaces inside the tool)
 
 ## Planning a report
@@ -150,7 +150,7 @@ _Avoid_: IOC (fine in the appendix's title, not as the term), observable
 A named copy of a **Draft** (and its **Canvas**) at one moment, which can be compared with the current **Draft** or restored.
 _Avoid_: version (formats have versions), backup (that is a **Report bundle**)
 
-## Settings and the desktop app
+## Settings
 
 **Style**:
 A report's writing settings: author, voice, spelling, date format, uncertainty scale and header mark. Every Claude prompt and every date the page shows follows it.
@@ -168,7 +168,7 @@ _Avoid_: safe folder, allowed folder
 
 **Builder artifact**:
 A report builder running as a Claude artifact made from the base template, owned by the analyst who uses it. Its own database holds the report's evidence, **Framework**, **Drafts** and **Canvases**.
-_Avoid_: artifact (unqualified), app (that is the installed builder artifact or the desktop app)
+_Avoid_: artifact (unqualified), app (that is the installed builder artifact)
 
 **Claude edit setting**:
 A report's choice of how the assistant in the chat may change a **Draft**: Suggest only (the default), or Edit directly when asked, always after a **Snapshot**. In ChatGPT the same setting is shown on the plugin's settings page; the name stays.

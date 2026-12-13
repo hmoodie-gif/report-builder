@@ -7,8 +7,7 @@ Closes #
 ## Checks run
 
 - [ ] `python -I check_all.py` (every pack, smoke, runtime, overflow at 1366 and 1920 px)
-- [ ] `npm test` in `mcp/` (if the MCP App or `desktop/lib/store.js` changed)
-- [ ] `npm test` in `desktop/` (if the desktop app changed)
+- [ ] `npm test` in `mcp/` (if the MCP App or `lib/store.js` changed)
 - [ ] `CHANGELOG.md` has a line under Unreleased
 
 ## Screenshots

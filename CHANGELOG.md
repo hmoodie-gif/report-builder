@@ -5,6 +5,8 @@ All notable changes to Report Builder are listed here, newest first. The format 
 ## [Unreleased]
 
 ### Removed
+- Development history that does not help anyone build or use the builder: the plans (`PLAN*.md`), `BACKLOG.md`, the certification checklists (`CERTIFY*.md`), the decision records (`docs/adr/`), `CLAUDE.md`, the agent process skills and their setup (`.claude/skills/` except `report-builder-pack`, `.claude/settings.json`, `docs/agents/`, `scripts/cloud-setup.sh`), research notes (`docs/research/`), mockups, the design-system export (`design-system/`, the build uses `engine/design-console.css`) and an old framework snapshot of the example. Dated decision notes were taken out of the docs and code comments that stay.
+- The paused Electron desktop app (`desktop/`). The four files the builder, the MCP App and the tests share moved to `lib/` (`formats.js`, `quote-match.js`, `store.js`, `workspaces.js`); the MCP bundle and the ChatGPT plugin carry them as `lib/`.
 - All GitHub workflows are gone from this repository (`.github/workflows/check.yml`, `nightly.yml`, `release.yml`): a public repo should not run code from pull requests, so the checks are run privately before changes land and the release files are built and attached by hand (`docs/developing.md`, Publishing). Run `python -I check_all.py` yourself before opening a pull request. The README badge went with them.
 
 ## [1.0.0] - 2026-12-08

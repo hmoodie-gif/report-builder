@@ -21,7 +21,7 @@
    "type": "integer",
    "minimum": 1,
    "maximum": 1,
-   "description": "Format version of cards/* (desktop/lib/formats.js); missing means 1. A card from a newer builder is not shown."
+   "description": "Format version of cards/* (lib/formats.js); missing means 1. A card from a newer builder is not shown."
   },
   "ord": {
    "type": "number",

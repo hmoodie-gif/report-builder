@@ -1,11 +1,11 @@
 # The report builder as an MCP App
 
-A local MCP server (stdio, Node 20+) that opens a TIA report's builder inside Claude, beside the chat, as an
-MCP App (the MCP Apps extension, stable spec 2026-01-26; SDK `@modelcontextprotocol/ext-apps` 2.1.0). It is the builder's third host, beside the
-claude.ai artifact runtime and the desktop app (`../desktop`). Why it works this way: `../docs/adr/0004-mcp-app-third-host.md`.
+A local MCP server (stdio, Node 20+) that opens a report's builder inside Claude, beside the chat, as an
+MCP App (the MCP Apps extension, stable spec 2026-01-26; SDK `@modelcontextprotocol/ext-apps` 2.1.0). It is the builder's second host, beside the
+claude.ai artifact runtime.
 
-A report's drafts are the same files in every host: `<research item>/builder/store/` for a workspace, through the
-desktop app's own store code (`../desktop/lib/store.js`).
+A report's drafts are the same files in every host: `<report folder>/builder/store/`, through the shared store code
+(`../lib/store.js`).
 
 ## Install and run
 
@@ -20,7 +20,7 @@ Run it by hand (it speaks MCP on stdin/stdout, logs to stderr):
 
 ```bash
 node server.js --research "C:\Users\me\Documents\Research"      # every builder workspace in workspaces.json
-node server.js --reports "C:\Users\me\Documents\TIA reports"     # standalone reports on the base template
+node server.js --reports "C:\Users\me\Documents\Report Builder"  # standalone reports on the base template
 node server.js --research "…" --reports "…"                      # both
 ```
 
@@ -41,7 +41,7 @@ The SDK's `basic-host` connects to servers over HTTP, and this server is stdio o
 handshake, tool input, saves, changes made behind the page's back, links, display and context, a host without some
 capabilities, teardown with a pending save, and recovery after a crash (`test/host.test.js`, `test/browser.test.js`).
 `check_all.py` runs `npm test` here after the packs; without `mcp/node_modules` it skips it with a note. To
-time a large page: `RB_TEST_PAGE=<Research>/builder-packs/ot-modules/dist/stable.html npm test`.
+time a large page: `RB_TEST_PAGE=../packs/artex/dist/stable.html npm test`.
 
 ## Use it in Claude Desktop
 
@@ -55,13 +55,13 @@ from the extension's two settings, and `RB_REPORTS_DEFAULT` (`--reports-default`
 no reports folder is set, created only when the first report is). A setting left empty reaches the server as an
 unsubstituted `${user_config.…}`, which `lib/config.js` treats as unset.
 
-## Routing in Claude (#136)
+## Routing in Claude
 
-Heath, 2026-12-08: a whole report opens as its Claude artifact, the master copy. Small in-chat tasks (one card, one section, a fix, a few new sources) use the small card view. For a report kept in an artifact, Claude reads the card or section from the artifact's database and hands it to `show_card` / `show_section`. Edits go to the artifact's database, never to a folder copy. `open_report` gives the artifact's link when one is linked (`link_artifact`). The full builder opens in the chat only with `in_chat`.
+A whole report opens as its Claude artifact, the master copy. Small in-chat tasks (one card, one section, a fix, a few new sources) use the small card view. For a report kept in an artifact, Claude reads the card or section from the artifact's database and hands it to `show_card` / `show_section`. Edits go to the artifact's database, never to a folder copy. `open_report` gives the artifact's link when one is linked (`link_artifact`). The full builder opens in the chat only with `in_chat`.
 
 ## Known limit: Claude projects
 
-The builder's screen opens in a plain chat in Claude Desktop, but not inside a Claude project. There the tools still work, but no screen is drawn. This is how Claude treats extension screens in projects today, so there is nothing to change on our side. It stays as it is for the first release (tested 2026-12-07).
+The builder's screen opens in a plain chat in Claude Desktop, but not inside a Claude project. There the tools still work, but no screen is drawn. This is how Claude treats extension screens in projects today, so there is nothing to change on our side. It stays as it is for the first release.
 
 ## Privacy Policy
 
@@ -75,7 +75,7 @@ so the host never shows it to the model.
 
 | Tool | Seen by | Arguments | Result (`structuredContent`) |
 |---|---|---|---|
-| `open_report` | model and app | `{report?, create?, in_chat?}` | `{report: {id, title, kind, built} \| null, reports: [...], artifact?: {url}, error?}`. With a linked artifact and no `in_chat`, the view shows a button to the artifact, not the builder (#136) |
+| `open_report` | model and app | `{report?, create?, in_chat?}` | `{report: {id, title, kind, built} \| null, reports: [...], artifact?: {url}, error?}`. With a linked artifact and no `in_chat`, the view shows a button to the artifact, not the builder |
 | `link_artifact` | model | `{report, url}` | Records the report's Claude artifact (`meta/artifact`), its master copy; empty `url` removes it |
 | `list_drafts` | model | `{report?}` | Reports, their drafts and pending suggestions (read-only) |
 | `read_draft` | model | `{report, draft}` | Sections, claims, paragraphs, cards and cited cards (read-only) |
@@ -85,7 +85,7 @@ so the host never shows it to the model.
 | `show_card` | model | `{report, card}`, or `{card_data, types?, report_title?, artifact?}` from the artifact | One card inline in the chat (the card view); text fenced as data, the view's data in `_meta` (read-only) |
 | `show_section` | model | `{report, draft?, section}`, or `{section_data, cards_data?, types?, report_title?, artifact?}` from the artifact | One draft section inline in the chat, with the cards it cites (read-only) |
 | `rb_page_read` | app | `{report, offset, tag?}` | `{value: {chunk, next, total, done, tag, report, ops}}` |
-| `rb_db_get` / `_set` / `_update` / `_delete` | app | `{report, path, data?}` | `{value: <what desktop/lib/store.js returns>}` |
+| `rb_db_get` / `_set` / `_update` / `_delete` | app | `{report, path, data?}` | `{value: <what lib/store.js returns>}` |
 | `rb_db_list` | app | `{report, collection, limit?}` | `{value: [{id, data}]}` |
 | `rb_db_changes` | app (the bridge only) | `{report, view?, since?}` | `{value: {cursor, changes: [path], gap?}}` |
 | `rb_recover_get` / `_set` / `_clear` | app | `{report, key, data?}` | `{value: <the copy> \| null \| {ok}}` |
@@ -100,7 +100,7 @@ rejects `invoke` with an Error carrying that `code` (`invalid_path`, `unknown_re
 
 **Scoping.** Every app-only call names its report (`report`, the id). The server looks the id up in its own list
 (workspaces.json and the reports folder) on every call and opens only that report's store; ids are
-`[a-z0-9-]{1,40}`, document paths pass `desktop/lib/store.js` `checkPath`. The model cannot call these tools.
+`[a-z0-9-]{1,40}`, document paths pass `lib/store.js` `checkPath`. The model cannot call these tools.
 
 **How the bridge learns the open report.** The UI resource (`ui://tia-report-builder/builder.html`) is one small
 shell for every report, holding the bridge (`bridge/bridge.js`, bundled to `dist/bridge.js`). The bridge takes the id
@@ -120,7 +120,7 @@ capabilities lack `openLinks` or `updateModelContext`, so the page's `use()` giv
 and `db.change`; teardown stops the poll and awaits `window.__rbFlush` if the page sets it.
 
 **Live changes (F55, `lib/live.js`).** The page sees store changes it did not make: a model-facing tool writing through
-this server, the desktop app, a Claude session editing the JSON files. A host gives the view no way to hear from the
+this server or a Claude session editing the JSON files. A host gives the view no way to hear from the
 server unasked, so while the page is visible the bridge polls `rb_db_changes` every 1.5 s and fires the page's
 `db.change {path}` for each path; it stops while the page is hidden (and catches up when it shows) and for good on
 teardown. The server keeps a change feed per report: changes through its own store calls, from `fs.watch`, and from a
@@ -135,7 +135,7 @@ fills a frame with no browser storage from it on the next open and finishes the 
 else rejects with code `unsupported_op` (`server_not_connected` for `mcp.*`), and `window.__rbHost.has(op)` says
 whether an op is offered.
 
-Exports, images and the coach (ticket #36; the ATT&CK ops were taken out on 2026-12-08, `BACKLOG.md`; `lib/ops-export.js` and `bridge/host-extras.js`; why: ADR 0004):
+Exports, images and the coach (`lib/ops-export.js` and `bridge/host-extras.js`):
 
 | Op | Where | What |
 |---|---|---|
@@ -167,11 +167,10 @@ they are plain ids. The resource is about 420 KB, nearly all of it the MCP Apps 
 
 ## Page sizes
 
-Built pages, 4 December 2026 (bytes): OT attack modules 7,441,624; ARTEX 3,574,573; manufacturing 956,675; power
-grid 627,866; Sandworm 572,069; base template 495,226. The UI resource itself is about 420 KB (the bridge with the
+Built pages are a few hundred KB (the base template) to a few MB (the Artex example, about 3.6 MB). The UI resource itself is about 420 KB (the bridge with the
 SDK). The reference docs set no size limit for a UI resource or a tool result; pages travel in 256 K-character
-chunks, so no single message is over about 1 MB. Under the stand-in host in Chromium the OT page booted with its
-store in about 2.3 s, ARTEX 1.2 s, manufacturing 0.5 s.
+chunks, so no single message is over about 1 MB. Under the stand-in host in Chromium the Artex page boots with its
+store in about 1.2 s.
 
 ## Files
 
@@ -186,12 +185,12 @@ store in about 2.3 s, ARTEX 1.2 s, manufacturing 0.5 s.
 | `lib/draft-tools.js` | Claude's tools on a draft (list, read, evidence, quote check, suggestions) |
 | `lib/evidence.js` | Reading a report's cards and drafts; the word-for-word quote check |
 | `lib/live.js` | Live changes (`db.changes`) and recovery copies (`recover.*`) |
-| `lib/ops-export.js` | Exports, images and sampling ops (ticket #36) |
-| `lib/card-view.js` | `show_card`, `show_section`, the card view resource and `view.item` (F70, ticket #37) |
+| `lib/ops-export.js` | Exports, images and sampling ops |
+| `lib/card-view.js` | `show_card`, `show_section`, the card view resource and `view.item` |
 | `bridge/bridge.js` | The page's `window.__rbHost` inside an MCP Apps host |
-| `bridge/host-extras.js` | The coach, the chat and stored images in the frame (ticket #36) |
+| `bridge/host-extras.js` | The coach, the chat and stored images in the frame |
 | `view/card.html`, `view/card.js` | The inline card and section view |
 | `build.js` | Bundles the bridge into `dist/bridge.js` and the card view into `dist/card-view.html` (git-ignored; built by `npm install`) |
 | `pack.js` | `npm run pack`: the Claude Desktop bundle, `dist/tia-report-builder-<version>.mcpb` (git-ignored) |
-| `INSTALL.md` | Install and test on Windows |
+| `INSTALL.md` | Install in Claude Desktop, Claude Code and ChatGPT |
 | `test/` | `npm test`: `server.test.js` (stdio), `host.js` (the stand-in host), `host.test.js` and `browser.test.js` (the page under it), `card-view.test.js` (the inline card view) |

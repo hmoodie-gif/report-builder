@@ -1,6 +1,6 @@
-// The MCP App bridge: the builder page's third host (ADR 0004). The engine (engine/template.html, rbHostClaude) turns
+// The MCP App bridge: the builder page's third host. The engine (engine/template.html, rbHostClaude) turns
 // any window.__rbHost {invoke(op, args), on(event, cb)} into the window.claude.use(name) API the page uses; the desktop
-// app gives one in desktop/preload.js, and this file gives one inside an MCP Apps host (Claude Desktop, claude.ai).
+// this file gives one inside an MCP Apps host (Claude Desktop, claude.ai).
 //
 // How it runs. The server's UI resource is a small shell with this script in it (server.js, shellHtml). The script:
 //  1. defines window.__rbHost at once (invoke waits until the report is known and its page is loaded);
@@ -137,7 +137,7 @@ import {localOps, showImages} from './host-extras.js'; // coach, chat and images
   /* ---------- live changes (F55, ticket #34) ----------
      A host gives the view no way to hear from the server unasked, so while the page is visible the bridge asks the
      app-only op db.changes what changed in the report's store since its cursor (anything but this view's own writes:
-     a model-facing tool, the desktop app, a file edit) and fires the page's db.change for each path. It stops while the
+     a model-facing tool, a file edit) and fires the page's db.change for each path. It stops while the
      page is hidden (catching up when it shows again) and for good on teardown. */
   const POLL_MS = 1500;
   let cursor = null, pollTimer = null, polling = false, stopped = false;

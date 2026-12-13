@@ -11,7 +11,7 @@ export const DEFAULT_TYPES = ['incident', 'finding', 'analysis', 'source', 'limi
 const CARD_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 const BATCH_MAX = 50, SOURCE_MAX = 3000000;
 
-// The builder's one quote rule (desktop/lib/quote-match.js, #45): the quote's words in the source text, in order. With a location
+// The builder's one quote rule (lib/quote-match.js, #45): the quote's words in the source text, in order. With a location
 // ("p. 4", "§2") and a marked text, it must be under that location ('elsewhere' when it is only under another).
 export function quoteInSource(quote, source, location){
   if (!QUOTES.normalise(quote, {cjk: true})) return 'no_quote';

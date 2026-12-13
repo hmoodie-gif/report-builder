@@ -7,7 +7,7 @@ Usage (from anywhere):
 Writes three files to <dir> (docs/developing.md, "Publish a report as a Claude artifact"):
   index.html       the base template page (packs/base, rebuilt now), its <title> set to --title (default: the pack's pageTitle)
   pack-data.json   the pack's built evidence: --pack-data, else <pack folder>/dist/pack-data.json (run build.py <pack> first; packpaths.py finds the folder)
-  seed-store.json  {"v": 1, "docs": {"<doc path>": {...}}}: every <store>/<collection>/<id>.json (the desktop app's layout,
+  seed-store.json  {"v": 1, "docs": {"<doc path>": {...}}}: every <store>/<collection>/<id>.json (the folder store's layout,
                    DATA-MODEL.md), plus --framework as meta/framework when the store has neither meta/framework nor meta/plan
 The page reads pack-data.json as its read-only base library, under the artifact database's own cards, tables and
 pack/manifest, and writes the seed documents into its database once (engine/template.html, rtLoadFile and rtSeed).

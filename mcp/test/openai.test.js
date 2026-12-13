@@ -46,7 +46,7 @@ test('report_library carries the global entrypoint, accepts {} and lists the rep
 test('Claude host: report_library is there too, open_report keeps its Claude wording, no settings tools', async () => {
   const {tools} = await claude.listTools();
   assert.ok(tools.some(t => t.name === 'report_library'));
-  assert.ok(tools.some(t => t.name === 'apply_edit') && tools.some(t => t.name === 'get_edit_setting'), 'apply_edit for Claude too (ADR 0011 rules)');
+  assert.ok(tools.some(t => t.name === 'apply_edit') && tools.some(t => t.name === 'get_edit_setting'), 'apply_edit for Claude too');
   assert.ok(!tools.some(t => t.name.startsWith('report_settings')), 'no ChatGPT settings tools');
   assert.match(tools.find(t => t.name === 'open_report').description, /Claude artifact/);
   assert.equal(claude.getServerCapabilities().experimental, undefined, 'no openai/settings capability');

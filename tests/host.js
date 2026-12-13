@@ -1,6 +1,6 @@
 /* Headless test of the page in a host frame (spec #31, "Host contract"), against the fake window.__rbHost in host-stub.js. Run by run_runtime.py.
    window.__CASE__: "frame" (a host that offers everything), "refuse" (full screen refused), "recover" (a crash copy comes back from the host),
-   "none" (a host with only the store, like the desktop app before links.open). Every line is "ok ..." or "FAIL ...". */
+   "none" (a host with only the store, like an early host before links.open). Every line is "ok ..." or "FAIL ...". */
 (function(){
   const out = [], $ = s => document.querySelector(s);
   const ok = (name, cond, detail) => out.push((cond ? 'ok   ' : 'FAIL ') + name + (cond || detail === undefined ? '' : ' :: ' + String(detail).slice(0, 300)));

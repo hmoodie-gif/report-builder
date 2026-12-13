@@ -1,1 +1,0 @@
-Element glyphs: one per card type, drawn on a 12-unit grid as single-ink SVGs in `on-element` (#15181B). The builder draws them as CSS masks in the element colour (`--g-<name>` in design-console.css).
