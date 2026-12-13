@@ -1,13 +1,13 @@
-// npm run pack:openai: writes the ChatGPT desktop app plugin, ../openai-plugin/ (ticket #142, spec #141, ADR 0012).
+// npm run pack:openai: writes the ChatGPT desktop app plugin, ../openai-plugin/ (ticket #142, spec #141).
 // The plugin installs from GitHub (.agents/plugins/marketplace.json, a local source in the cloned repo), so the folder is committed and
 // must run as it is: no npm install, no build step on the user's PC. The server is bundled with its npm packages into
 // one file by esbuild; the files it reads at run time sit beside it in the layout the server expects (the same layout
 // as the .mcpb bundle, pack.js):
 //   plugin.json, mcp.json, assets/icon.png          the plugin (portable root manifest, local stdio server)
 //   mcp/lib/server.mjs                               server.js + lib/*.js + npm packages (lib/ so MCP_DIR and the
-//                                                    ../../desktop/lib requires resolve exactly as in the repo)
+//                                                    ../../lib requires resolve exactly as in the repo)
 //   mcp/package.json, mcp/dist/bridge.js, mcp/dist/card-view.html
-//   desktop/lib/*.js                                 the store code the server requires (CommonJS, copied)
+//   lib/*.js                                         the store code the server requires (CommonJS, copied)
 //   packs/base/dist/report-builder.html              the base page: the plugin's tested copy (plugin_build.py)
 //   examples/ai-attack-frameworks/                   the AI Attack Framework report (python build.py artex): its
 //                                                    built page, example.json and seed-store/ (plan and draft)
@@ -60,20 +60,20 @@ put('mcp/package.json', json({name: PKG.name, version: PKG.version, private: tru
 put('mcp/dist/bridge.js', fs.readFileSync(path.join(MCP, 'dist', 'bridge.js')));
 put('mcp/dist/card-view.html', fs.readFileSync(path.join(MCP, 'dist', 'card-view.html')));
 
-// desktop/lib files the server requires, following their relative requires (as pack.js does)
-const DESKTOP_LIB = path.join(BUILDER, 'desktop', 'lib');
+// lib/ files the server requires, following their relative requires (as pack.js does)
+const SHARED_LIB = path.join(BUILDER, 'lib');
 const needed = new Set();
-const addDesktop = name => {
-  const f = path.join(DESKTOP_LIB, name.endsWith('.js') ? name : name + '.js');
+const addShared = name => {
+  const f = path.join(SHARED_LIB, name.endsWith('.js') ? name : name + '.js');
   if (needed.has(f)) return;
   if (!fs.existsSync(f)) die(`the server requires ${f}, which is missing`);
   needed.add(f);
-  for (const m of fs.readFileSync(f, 'utf8').matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) addDesktop(m[1]);
+  for (const m of fs.readFileSync(f, 'utf8').matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) addShared(m[1]);
 };
 for (const f of ['server.js', ...fs.readdirSync(path.join(MCP, 'lib')).filter(f => f.endsWith('.js')).map(f => path.join('lib', f))])
-  for (const m of fs.readFileSync(path.join(MCP, f), 'utf8').matchAll(/['"](?:\.\.\/)+desktop\/lib\/([^'"]+)['"]/g)) addDesktop(m[1]);
-for (const f of [...needed].sort()) put('desktop/lib/' + path.basename(f), fs.readFileSync(f));
-put('desktop/package.json', json({private: true, type: 'commonjs'}));
+  for (const m of fs.readFileSync(path.join(MCP, f), 'utf8').matchAll(/['"](?:\.\.\/)+lib\/([^'"]+)['"]/g)) addShared(m[1]);
+for (const f of [...needed].sort()) put('lib/' + path.basename(f), fs.readFileSync(f));
+put('lib/package.json', json({private: true, type: 'commonjs'}));
 
 // the base page: the copy the Claude plugin ships, which plugin_build.py takes from the last passing base build
 const basePage = path.join(BUILDER, 'plugin', 'skills', 'make-builder', 'assets', 'report-builder.html');

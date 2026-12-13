@@ -1,9 +1,9 @@
-// The quote matcher (#45, ADR 0005) against the shared vectors (tests/quote-vectors.json), under Node, no browser.
+// The quote matcher (#45) against the shared vectors (tests/quote-vectors.json), under Node, no browser.
 // node tests/quote-match.js  -> exit 0 when every vector passes. check_all.py runs it; plugin-src/check_quotes.py is held to
 // the same vectors by tests/test_plugin.py.
 'use strict';
 const path = require('path');
-const Q = require(path.join(__dirname, '..', 'desktop', 'lib', 'quote-match.js'));
+const Q = require(path.join(__dirname, '..', 'lib', 'quote-match.js'));
 const V = require(path.join(__dirname, 'quote-vectors.json'));
 let ok = 0, bad = 0;
 const check = (good, what) => { if (good) ok++; else { bad++; console.log('FAIL ' + what); } };

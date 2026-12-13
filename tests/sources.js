@@ -1,4 +1,4 @@
-/* The Sources register (#44, spec #43, ADR 0005): sources/<citekey> and sourcetext/<citekey> in the builder's database. Run by run_runtime.py.
+/* The Sources register (#44, spec #43): sources/<citekey> and sourcetext/<citekey> in the builder's database. Run by run_runtime.py.
    window.__CASE__: "add" (an empty register: add a source by hand, paste marked text, read it back as after a reload, a 300 KiB text in two chunks,
    refused citekeys, delete after a confirm naming the cards that cite it) or "seeded" (documents already in the database, some unsafe). */
 (function(){
@@ -37,7 +37,7 @@
       ok('saved: the list counts the cards and the quotes that cite it', /Cited by 3 cards, 2 quotes/.test($('[data-src="cisa-volt-2024"]').textContent), $('[data-src="cisa-volt-2024"]').textContent);
       ok('a card is matched to its source by its citation', srcOfCard(CARDS.get('F-01')) === 'cisa-volt-2024' && srcCitedBy('cisa-volt-2024').join() === 'F-01,F-02,F-04', srcCitedBy('cisa-volt-2024').join());
       ok('a card is matched by its source field when it has no citation', srcOfCard(CARDS.get('F-02')) === 'cisa-volt-2024' && srcsOfCard(CARDS.get('F-02')).length === 1 && srcsOfCard(CARDS.get('F-02'))[0].from === 'source', JSON.stringify(srcsOfCard(CARDS.get('F-02'))));
-      // many to many (Heath, 8 Dec): a card citing three sources counts for all three
+      // many to many: a card citing three sources counts for all three
       const f4 = srcsOfCard(CARDS.get('F-04')), keys4 = [...new Set(f4.map(s => s.key))];
       ok('a card citing three sources counts for all three', keys4.join() === 'cisa-volt-2024,mandiant-apt-2023,dragos-yir-2025' && keys4.every(k => srcCitedBy(k).includes('F-04')), JSON.stringify(f4));
       ok('the headline quote joins its citation, and the same use in cites is not counted twice', f4.filter(s => s.key === 'cisa-volt-2024' && s.loc === 'p. 2').length === 1 && f4.find(s => s.key === 'cisa-volt-2024' && s.loc === 'p. 2').quote === 'The actors used living off the land techniques.', JSON.stringify(f4));

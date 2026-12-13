@@ -1,19 +1,19 @@
 // What the MCP App can open, and where each report keeps its files. Two sources, either or both:
-//  - a Research folder: every builder workspace in builder-packs/workspaces.json (the desktop app's list, read with
-//    desktop/lib/workspaces.js), served as its built page, its drafts in <research item>/builder/store/
+//  - a Research folder: every builder workspace in builder-packs/workspaces.json (read with
+//    lib/workspaces.js), served as its built page, its drafts in <research item>/builder/store/
 //  - a reports folder: standalone reports on the base template, one subfolder per report, drafts in <report>/builder/store/
 //  - bundled examples (ChatGPT plugin only, #142): <builder>/examples/<id>/ holds example.json ({title, blurb}), a built
 //    page (report-builder.html, its cards baked in) and seed-store/ (the plan and draft). Kept in the reports folder like
 //    a standalone report, <reports>/<id>/builder/store/, seeded once from seed-store/ when that store is first opened.
 //    The repo and the .mcpb have no examples/ folder, so Claude lists none.
-// A report's drafts are the same files whether it is opened in the desktop app or in Claude (desktop/lib/store.js).
+// A report's drafts are the same files in every host (lib/store.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const W = require('../../desktop/lib/workspaces.js');
-const {Store} = require('../../desktop/lib/store.js');
+const W = require('../../lib/workspaces.js');
+const {Store} = require('../../lib/store.js');
 
 export const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 

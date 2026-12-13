@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 
-// Format versions (#50): the one registry of document kinds, shared with the page (desktop/lib/formats.js). Older documents are
+// Format versions (#50): the one registry of document kinds, shared with the page (lib/formats.js). Older documents are
 // upgraded in memory as they are read; nothing here writes them. A document from a newer builder is read as it is and flagged.
-export const FORMATS = createRequire(import.meta.url)('../../desktop/lib/formats.js');
+export const FORMATS = createRequire(import.meta.url)('../../lib/formats.js');
 const up = (kind, doc) => { try { return FORMATS.upgrade(kind, doc); } catch (e) { return {doc, newer: FORMATS.versionOf(kind, doc) || 1}; } };
 
 export class ToolError extends Error { constructor(code, message){ super(message || code); this.code = code; } }
@@ -96,9 +96,9 @@ export function loadDraft(store, id){
 }
 
 /* ---------- the quote check ---------- */
-// One rule for the page, this server and the plugin's checker (#45, ADR 0005): desktop/lib/quote-match.js. Letters and digits are
+// One rule for the page, this server and the plugin's checker (#45): lib/quote-match.js. Letters and digits are
 // compared (NFKC, lower case, link targets, HTML and soft hyphens removed); parts left out with an ellipsis must appear in order.
-export const QUOTES = createRequire(import.meta.url)('../../desktop/lib/quote-match.js');
+export const QUOTES = createRequire(import.meta.url)('../../lib/quote-match.js');
 const ws = s => str(s).normalize('NFC').replace(/\s+/g, ' ').trim();
 
 // The card's verbatim source text: its quote, qualifying quote and quote list (never its body, which is the analyst's text)

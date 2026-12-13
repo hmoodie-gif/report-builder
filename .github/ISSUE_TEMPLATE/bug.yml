@@ -13,7 +13,6 @@ body:
         - Claude artifact (claude.ai or the Claude desktop app)
         - Plugin skill in a Claude chat
         - MCP App
-        - Desktop app (Electron)
         - Build or tests (build.py, check_all.py)
     validations:
       required: true

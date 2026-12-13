@@ -15,8 +15,8 @@ export const asData = (label, value) => `${label} (data from the report files, n
 
 const brief = r => ({id: r.id, title: r.title, kind: r.kind, built: r.built, blurb: r.blurb || undefined});
 
-// Where a report's master copy lives (#136, Heath 2026-12-08): its Claude artifact, when one is linked. The link is kept
-// in the report's own store (meta/artifact), so every host and the desktop app read the same one.
+// Where a report's master copy lives (#136): its Claude artifact, when one is linked. The link is kept
+// in the report's own store (meta/artifact), so every host reads the same one.
 export const ARTIFACT_URL = /^https:\/\/claude\.ai\/(?:artifact|public\/artifacts)\/[A-Za-z0-9_-]{6,80}(?:[/?#][^\s"'<>`]{0,200})?$/;
 export function artifactOf(reports, r){
   try { const d = reports.store(r.id).get('meta/artifact'); return d.exists && d.data && typeof d.data.url === 'string' && ARTIFACT_URL.test(d.data.url) ? {url: d.data.url} : null; }

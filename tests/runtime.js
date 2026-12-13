@@ -32,7 +32,7 @@
       ok('seeded: table renders its row', /2026-01-02/.test($('#main').textContent) && !$('#main a[href^="javascript"]'));
       ok('seeded: no Claude tab, coach, craft or title buttons (#114)', !$('[data-act="side"][data-mode="claude"]') && !$('[data-act="coach"],[data-act="craft"],[data-act="cv-titles"]') && typeof libSearch === 'undefined');
       ok('no dictation capability: no mic', !$('#dictBtn') && dict.api === null);
-      // #124 (Heath, 8 Dec 2026): a card's details open in the left panel on every tab, pushing the page right. No overlay drawer, no grey scrim
+      // #124: a card's details open in the left panel on every tab, pushing the page right. No overlay drawer, no grey scrim
       ui.tab = 'inc'; ui.open = null; render(); await tick();
       click('.ref-view tr.click'); await tick();
       const dp = $('#main .dsplit > #dPanel.lp'), dm = $('#main .dsplit > .dsplit-main');
@@ -47,17 +47,17 @@
       ui.tab = 'plan'; ui.plStep = 'why'; render(); await tick(); ui.open = 'F-01'; render(); await tick();
       ok('#124 the Framework tab uses the same left panel', !!$('#main .dsplit > #dPanel') && !!$('#main .dsplit-main #plan'));
       click('#dPanel [data-act="close"]'); await tick();
-      // Flow is on the backlog (Heath, 8 Dec 2026): the Framework tab is Why / Hypothesis, Sections, Review
+      // Flow is switched off for now: the Framework tab is Why / Hypothesis, Sections, Review
       ok('Flow backlogged: three steps, no Flow', plSteps().map(x => x[0]).join() === 'why,sections,review' && $$('.pl-step').map(b => b.dataset.step).join() === 'why,sections,review', $$('.pl-step').map(b => b.textContent).join('|'));
       ui.plStep = 'flow'; render(); await tick();
       ok('Flow backlogged: an old Flow step opens another step', ui.plStep !== 'flow' && !$('#flBoard'), ui.plStep);
       ui.plStep = 'sections'; render(); await tick();
       ok('Flow backlogged: Sections leads to Review', !!$('.pl-next [data-step="review"]') && !$('[data-step="flow"]'));
-      // the Claude edit setting: two buttons, no stretched empty box (Heath, 8 Dec 2026)
+      // the Claude edit setting: two buttons, no stretched empty box 
       ui.tab = 'edits'; render(); await tick();
       { const seg = $('.ck-set .seg'), bs = $$('.ck-set .seg button'), w = bs.reduce((n, b) => n + b.getBoundingClientRect().width, 0);
         ok('Claude edit setting: the switch is as wide as its two buttons', bs.length === 2 && seg.getBoundingClientRect().width <= w + 4, seg.getBoundingClientRect().width + ' vs ' + w); }
-      // Build's library: each element group folds to its heading (Heath, 8 Dec 2026)
+      // Build's library: each element group folds to its heading 
       ui.tab = 'build'; ui.side = 'library'; ui.lib = true; render(); await tick();
       click('[data-act="lib-fold"][data-grp="incident"]'); await tick();
       ok('library fold: a folded group keeps its heading and hides its cards', !!$('.lib-list .grp.folded [data-act="lib-fold"][data-grp="incident"][aria-expanded="false"]') && !$('.lib-list .card.t-incident') && !!$('.lib-list .card.t-finding'));

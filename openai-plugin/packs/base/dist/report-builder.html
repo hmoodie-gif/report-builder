@@ -20,7 +20,7 @@
   --ok:#4ADE80; --warn:#FB923C; --bad:#F86F84;
   --t-note:#E0BDEC;
   --t-visual:#9AA8FF;
-  --mono:'IBM Plex Mono','JetBrains Mono','Fira Code',Consolas,monospace; /* the Report Builder Console pair: IBM Plex Sans Condensed + IBM Plex Mono (2026-11-27, Heath: standard fonts, not ABC Favorit Mono) */
+  --mono:'IBM Plex Mono','JetBrains Mono','Fira Code',Consolas,monospace; /* the Report Builder Console pair: IBM Plex Sans Condensed + IBM Plex Mono  */
   --radius:10px;
 }
 *{box-sizing:border-box}
@@ -633,8 +633,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   .top-right{margin-left:0;width:100%;justify-content:space-between}
 }
 
-/* writing model (2026-11-27): the Write area is the report (paper), the tray beside it is evidence and notes (cards).
-   The paper follows the theme (2026-12-02): --paper/--ink tokens in engine/design-console.css, dark paper on dark, cream on light. */
+/* writing model: the Write area is the report (paper), the tray beside it is evidence and notes (cards).
+   The paper follows the theme: --paper/--ink tokens in engine/design-console.css, dark paper on dark, cream on light. */
 html body .sec-claim{display:block;width:calc(100% - 20px);margin:10px 10px 0;background:var(--bg);border:1px solid var(--line-soft);border-radius:2px;padding:7px 10px;font-weight:600;font-size:14px;line-height:1.4;resize:none;field-sizing:content;color:var(--fg);min-height:34px}
 html body .sec-claim::placeholder{color:var(--muted);font-weight:400}
 html body .elements.write-area{background:var(--paper,#F3F1EC);color:var(--ink,#1F2226);margin:10px;border-radius:2px;padding:6px 6px 8px;gap:2px}
@@ -674,8 +674,8 @@ html body .use .chip-x{color:var(--ink-muted,#6b6f75);padding:0 5px 0 0}
 .sec.collapsed .sec-claim,.sec.collapsed .tray{display:none}
 @media (prefers-reduced-motion:no-preference){.dsplit>.lp{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(-24px);opacity:.6}}}
 
-/* the Framework tab: Why, Sections, Flow, Review (PLAN-framework-flow.md). Kinds of link are told apart by line, never colour: colour only means an element type */
-.pl{padding:12px 0 60px;max-width:1180px;margin-inline:auto} /* centred and wider (Heath, 8 Dec 2026) */
+/* the Framework tab: Why, Sections, Flow, Review. Kinds of link are told apart by line, never colour: colour only means an element type */
+.pl{padding:12px 0 60px;max-width:1180px;margin-inline:auto} /* centred and wider */
 .pl-steps{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin:0 0 18px}
 .pl-step{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:9px 14px 7px;display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13px;cursor:pointer}
 .pl-step[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
@@ -2047,7 +2047,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = RB_
 
 </script>
 <script>
-// The quote matcher (#45, spec #43, ADR 0005): one rule for "is this quote word for word in its source", shared by the page
+// The quote matcher (#45, spec #43): one rule for "is this quote word for word in its source", shared by the page
 // (build.py inlines this file into engine/template.html at the /*__QUOTE_MATCH__*/ placeholder), the MCP server (mcp/ requires
 // it from here) and, by the shared test vectors in tests/quote-vectors.json, the plugin's Python checker (plugin-src/check_quotes.py).
 // Plain JavaScript, no DOM, no I/O. It only reports: nothing here changes a card, a quote or a source.
@@ -2185,7 +2185,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = RB_
 <script>
 const BAKED = {"built": "", "pack": {"formatVersion": 1, "id": "base", "design": "console", "runtime": true, "title": "Report builder", "pageTitle": "Report Builder Base", "subtitle": "Base template", "storage": "rb-base", "exportSlug": "report", "idPattern": "\\b[A-Z]{1,4}-\\d{1,4}\\b", "unknownRefHint": "Not a card in this builder", "citedByTitle": "Referenced by", "quoteCite": "card", "frameworkExpand": "^report shape", "types": [{"k": "incident", "label": "Incident", "colour": "#F86F84", "tint": true, "role": "incident"}, {"k": "finding", "label": "Finding", "colour": "#FB923C", "role": "finding"}, {"k": "analysis", "label": "Analysis", "colour": "#92E6FB", "role": "analysis"}, {"k": "source", "label": "Source", "colour": "#B985FF", "role": "source"}, {"k": "limit", "label": "Limit", "colour": "#E3F26D", "role": "limit"}, {"k": "module", "label": "Module", "colour": "#5EEAD4", "role": "entity"}, {"k": "conflict", "label": "Conflict", "colour": "#F472B6", "role": "limit", "glyph": "diamond"}, {"k": "vuln", "label": "Vulnerability", "colour": "#8C9EFF", "role": "vulnerability"}], "filters": [], "tabs": []}, "cards": [], "tables": {}, "framework": "", "frameworkTemplate": "# Report framework: {{TITLE}}\n\nWorking title. Internal framework, <date> · <author>. Built from <the research files this draws on>.\n\n**The report in one sentence:** <what the reader should believe after reading, as a claim, not a topic>\n\n---\n\n## Goals\n\nWhat the report has to do for the reader, in priority order.\n\n1. <goal one>\n2. <goal two>\n3. <goal three>\n\n## Why this report\n\n- **Why this topic, now:** <what changed, or what the reader is getting wrong>\n- **Why this approach:** <why this evidence and this angle>\n- **What we learned from earlier reports:** <voice, structure and mistakes to carry over or avoid>\n\n## Reader and the decision they face\n\n- **Reader:** <who, and what they already know>\n- **Decision:** <what they have to decide or do after reading>\n- **What stops them today:** <the gap this report closes>\n\n## Report shape\n\nOne section per claim. Name each section by what it proves, then list the cards that back it.\n\n### 1. <Section title as a claim>\n\n- **Claim:** <one sentence>\n- **Evidence:** <card ids, for example MFG-01, A-02>\n- **Reader takeaway:** <what they do with it>\n\n### 2. <Section title as a claim>\n\n- **Claim:**\n- **Evidence:**\n- **Reader takeaway:**\n\n### 3. <Call to action>\n\n- **Ask:** <the one thing you want the reader to do>\n\n## What the evidence does and doesn't show\n\n- <limit one: bias, small numbers, gaps>\n- <limit two>\n\n## Where TIA fits\n\n<how the twin, runbooks or other TIA work connects to the findings, if it does>\n\n## Title options\n\n1. <option>\n2. <option>\n\n## Open decisions\n\n1. <decision, who decides, by when>\n", "version": "1.0.0", "runtime": true};        // what build.py wrote into the page
 const AI = (h => h && typeof h.assistant === 'string' && /^[A-Za-z][A-Za-z ]{0,30}$/.test(h.assistant) ? h.assistant : 'Claude')(window.__rbHost); // the assistant's name in the page's words: Claude, or what the host gives (ChatGPT, #147)
-/* Format versions (#50): the registry of document kinds, versions and migrations (desktop/lib/formats.js, put in by build.py). window.__RB_FORMAT_TEST__ adds test-only migrations. */
+/* Format versions (#50): the registry of document kinds, versions and migrations (lib/formats.js, put in by build.py). window.__RB_FORMAT_TEST__ adds test-only migrations. */
 const FMT = RB_FORMATS.create(window.__RB_FORMAT_TEST__ || null);
 /* Reason codes (#51): schema/reasons.json, put in by build.py, shared with validate_pack.py. The readers rtCard, rtTable, rtManifest and sanitize
    take an optional list P and record there every part of a document they leave out or shorten, as {code, field, ...}; rbReason(x) is its sentence.
@@ -2251,7 +2251,7 @@ function applyData(d){
   FILTERS = PACK.filters || [];
   FILTER_OPTS = Object.fromEntries(FILTERS.map(f => [f.id, f.options || [...new Set(d.cards.flatMap(c => [].concat(c[f.field] || [])).filter(Boolean))].sort().map(k => ({k, label:k}))]));
   TABLES = d.tables || {};
-  TABS = [{id:'howto', label:'How to use'}, {id:'build', label:'Build'}, {id:'plan', label:'Framework'}, {id:'edits', label:AI + ' edits'}, ...(PACK.tabs || []).filter(t => t.id !== 'plan' && t.id !== 'edits' && t.id !== 'howto')]; // Framework: the guided plan (Why, Sections, Flow, Review; PLAN-framework-flow.md). The Markdown framework's views stay in the left panel until #16
+  TABS = [{id:'howto', label:'How to use'}, {id:'build', label:'Build'}, {id:'plan', label:'Framework'}, {id:'edits', label:AI + ' edits'}, ...(PACK.tabs || []).filter(t => t.id !== 'plan' && t.id !== 'edits' && t.id !== 'howto')]; // Framework: the guided plan (Why, Sections, Flow, Review). The Markdown framework's views stay in the left panel until #16
   JIRA = PACK.jira && PACK.jira.key ? PACK.jira : null; // a runtime pack may not have a ticket yet
   CITED_BY = {};
   d.cards.forEach(c => (c.refs || []).forEach(r => (CITED_BY[r] = CITED_BY[r] || []).push(c.id)));
@@ -2300,7 +2300,7 @@ const ICON = {
 /* ---------- state ---------- */
 let state = {sections: []};
 const ui = {lastPara:null, trayOpen:new Set(), visOpen:new Set(), trayAll:new Set(), tab:howtoFirst() ? 'howto' : 'build', /* How to use opens by itself on a builder's first open (#165) */ types:new Set(), filt:{}, q:'', hideUsed:false, open:null, tq:{}, tf:{}, confirmDel:null, confirmDraft:null, out:'edit', collapsed:new Set(), textOpen:new Set(), folded:new Set(), supOpen:new Set(), detEdit:new Set(), tblEdit:new Set(), lastSec:null, addMsg:null, secMsg:{}, imgSec:null, renaming:false, fw:loadFw(), lib:loadLib(), pw:loadPanel().w, side:'library', sideBack:'library', libSrc:false, scroll:{elements:0, framework:0, detail:0}, cvMsg:'', cvExpand:new Set(), libFold:(() => { try { return new Set(JSON.parse(localStorage.getItem(STORAGE + '-libfold-v1') || '[]').filter(k => typeof k === 'string')); } catch (e) { return new Set(); } })(), dRail:false, review:null, plStep:null, plSel:null, plLink:null, plPick:null, plPickQ:'', plAddEl:false, plConfirm:null, plCheck:null};
-const IMAGE_UPLOAD = false; // image upload is off until the backlog item in BACKLOG.md is done
+const IMAGE_UPLOAD = false; // image upload is switched off for now
 const store = {mode:'pending', canWrite:true, db:null, ref:null, writing:null, pending:false, timer:null, pendingRemote:null, downloads:null, sample:null, assets:null,
   gen:0, switching:false, unsubDraft:null, unsubMeta:null, metaReady:false, idxBusy:0, idxChain:Promise.resolve()};
 /* Drafts: list mirrors db doc meta/drafts (display order); each draft lives in drafts/<id>. See DATA-MODEL.md. */
@@ -2311,7 +2311,7 @@ const LOCAL_KEY = STORAGE + '-v1';      // draft "main" keeps this key; other dr
 const INDEX_KEY = STORAGE + '-index-v1'; // local copy of the draft list
 const ACTIVE_KEY = STORAGE + '-active-v1';
 const localKey = id => id === 'main' ? LOCAL_KEY : `${LOCAL_KEY}:${id}`;
-function loadFw(){ return true; } // the old right-hand panel is gone (2026-11-25): everything is in the left panel
+function loadFw(){ return true; } // the old right-hand panel is gone: everything is in the left panel
 /* The left panel (Library, Elements, Framework, Claude): open or a rail, and its width (normal, wide, or a width dragged by hand).
    Stored per viewer in <prefix>-lib-v1 as JSON; the old 'open' / 'min' values still read. */
 function loadPanel(){
@@ -2354,7 +2354,7 @@ function afterMerge(log){ // points merged as a draft loaded: say where, and sav
 function mergeDraftPoints(){ // the same rule on the open draft, run by the review before Claude reads it; returns how many points were merged
   if (store.mode === 'readonly') return 0;
   let t = 0;
-  // points are no longer merged (2026-11-25): each paragraph stays its own point
+  // points are no longer merged: each paragraph stays its own point
   return t;
 }
 function sanitize(raw, P){ // -> the draft the page edits. P (optional, #51): gets every part left out or shortened ({code, field, ...})
@@ -2395,7 +2395,6 @@ function sanitize(raw, P){ // -> the draft the page edits. P (optional, #51): ge
         sec.elements.push({uid:elementUid(it.uid), kind:'image', asset:it.asset, caption:String(it.caption||'').slice(0, 300), alt:String(it.alt||'').slice(0, 300)});
       } else R.add('draft-kind', 'elements', {value: R.show(it.kind)});
     }
-    // (until 2026-11-25 stacked points were merged as a draft loaded; that made one point swallow a section, so points now stay as written)
     out.sections.push(sec);
   }
   return out;
@@ -2969,7 +2968,7 @@ function rbHostClaude(h){
     sample: async () => offers('sample.run') && (await h.invoke('sample.available', {})) ? sample : null,
     downloads: async () => !offers('downloads.save') ? null : ({save: ({filename, data}) => h.invoke('downloads.save', {filename, data: String(data)}).then(r => { if (r && r.declined){ const e = new Error('declined'); e.code = 'declined'; throw e; } return r; })}),
     assets: async () => !offers('assets.upload') ? null : ({upload: async (file, {type} = {}) => { const buf = new Uint8Array(await file.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768)); return h.invoke('assets.upload', {name: file.name, type: type || file.type, b64: btoa(bin)}); }}),
-    dictation: async () => { // Windows' own speech recogniser, offline (desktop/lib/dictation.js)
+    dictation: async () => { // Windows' own speech recogniser, offline (where the host offers it)
       if (!offers('dictation.start')) return null;
       const on = ev => cb => h.on('dictation.' + ev, cb), call = op => h.invoke('dictation.' + op, {}).then(r => { if (r && r.error){ const e = new Error(r.error.code); e.code = r.error.code; throw e; } });
       return {start: () => call('start'), stop: () => call('stop'), onPartial: on('partial'), onFinal: on('final'), onState: on('state')};
@@ -3133,7 +3132,7 @@ async function initStore(){
   if (!use){ setStatus('local'); styleSubscribe(); refSubscribe(); return; }
   if (await hostInit()) loadLocal(); // the host's recovery copy came back into browser storage: read it before the store is opened
   window.claude.use('downloads').then(d => { store.downloads = d; }).catch(() => {});
-  // Image upload is switched off (Heath, 2026-12-02) until it is fixed: see BACKLOG.md. With store.assets left null the
+  // Image upload is switched off until it is fixed. With store.assets left null the
   // page offers no upload button; images already in a draft still show. Set IMAGE_UPLOAD to true to bring it back.
   if (IMAGE_UPLOAD) window.claude.use('assets').then(a => { if (a && typeof a.upload === 'function'){ store.assets = a; renderSoon(); } }).catch(() => {});
   window.claude.use('sample').then(f => { // Draft review and Framework review; coach, craft and titles are chat skills now (#114)
@@ -3316,7 +3315,7 @@ function guideHTML(s){
 const fenceSafe = t => String(t ?? '').replace(/^([ \t]*)={3,}/gm, '$1= = =');
 const fenceLabel = t => String(t ?? '').replace(/\s+/g, ' ').replace(/={2,}/g, '=').trim();
 const fence = (label, body, end) => `=== ${fenceLabel(label)} ===\n${fenceSafe(body)}${end ? `\n=== ${end} ===` : ''}`;
-/* ---------- Style (#69, ADR 0008): the report's author, voice, spelling, date format, uncertainty scale and header mark ----------
+/* ---------- Style (#69): the report's author, voice, spelling, date format, uncertainty scale and header mark ----------
    One document per report, meta/style ({v: 1, author, voice, language, dateFormat, uncertaintyScale, reliabilityScale, mark, updatedAt}); a field left
    out uses the default. The default is the pack's "style" (pack.json, or pack/manifest in a runtime builder) over STYLE_BUILTIN. Every Claude prompt
    is built by claudePrompt(), which adds the style's lines and fences the data; every date the page shows goes through fmtDate(). Data from the
@@ -4019,7 +4018,7 @@ document.addEventListener('click', e => { const n = e.target.closest && e.target
 
 /* Install as app, and folder backup in the installed app (desktop capability). Outside the app's window only `install` exists: Settings offers
    Install as app (or Open app). Inside it, with full access, each successful save of a report document is copied to <folder>/builder/store/<path>.json,
-   the layout desktop/lib/store.js uses. A backup failure is shown in Settings and never stops a save. */
+   the layout lib/store.js uses. A backup failure is shown in Settings and never stops a save. */
 const BK_KEY = STORAGE + '-backup-folder-v1';
 const BK_COLS = ['drafts', 'meta', 'canvases', 'claudeEdits', 'snapshots', 'snapshotIndex', 'cards', 'tables', 'sources', 'sourcetext'];
 const BK_PATH = /^(?:(?:drafts|meta|canvases|claudeEdits|snapshots|snapshotIndex|cards|tables|sources|sourcetext)\/[A-Za-z0-9_.~-]{1,128}|pack\/manifest)$/;
@@ -4221,7 +4220,7 @@ const detailsEdited = (it, c) => typeof it.detailsText === 'string' && it.detail
    added (or it has report text of its own). Any other card is supporting: it sits beside its section for review, and is left out of Report output and the export. */
 const inReport = it => it.kind === 'card' ? it.details === true || String(it.text || '').trim() !== '' : it.kind !== 'visual'; // a visual element is a note to self: never in the report
 const isSupporting = it => it.kind === 'card' && !inReport(it) && CARDS.has(it.ref) && !CARDS.get(it.ref).gone;
-/* ---------- the export model (#56, ADR 0006) ----------
+/* ---------- the export model (#56) ----------
    One function, exportModel(), turns the open draft into a neutral export model, and every format renders from it: toMarkdown(model) today
    (Copy, Download .md, Report output), HTML and Word next (#57, #58). The report-output rules live here and only here: which elements are in the
    report (inReport) and which only support it, a card's details (or its edited detailsText), its report text, its quote and where the citation goes,
@@ -4383,7 +4382,7 @@ function boardBody(){ // the sections: the Build board, and the draft frame on t
   return state.sections.map((s, si) => secHTML(s, si, state.sections.length)).join('') + `<div class="newsec edit-only" data-drop-new="1">Drop a card here to start a new section <button class="btn sm" type="button" data-act="add-sec">${ICON.plus}Add section</button></div>`;
 }
 function secHTML(s, si, len, loose){ // one section: in the draft, or (loose) outside the frame on the canvas, with the same tools
-  // writing model (2026-11-27): the Write area holds what is in the report (paragraphs, images, cards put into the text); the tray beside it holds the evidence and notes to self
+  // writing model: the Write area holds what is in the report (paragraphs, images, cards put into the text); the tray beside it holds the evidence and notes to self
   const shown = loose ? s.elements : s.elements.filter(it => !isSupporting(it) && it.kind !== 'visual'), supN = s.elements.filter(isSupporting).length;
   const tray = loose ? [] : s.elements.filter(isSupporting), vis = loose ? [] : s.elements.filter(it => it.kind === 'visual'); // evidence and visuals sit in two areas, both folded until opened
   return `
@@ -4626,7 +4625,7 @@ function cvItemHTML(it){
 function cvCardHTML(it, sel, del){
   const c = CARDS.get(it.ref), k = 'cv:' + it.uid, ro = store.mode === 'readonly' ? 'readonly' : '';
   const fd = ui.folded.has(k), text = it.text || '', on = it.details === true;
-  const open = ui.cvExpand.has(it.uid); // the card's details shown here on the canvas; not the report (Heath, 2026-11-02)
+  const open = ui.cvExpand.has(it.uid); // the card's details shown here on the canvas; not the report
   const textOn = ui.textOpen.has(k) || text.trim() !== '';
   return `<div class="cvi cvi-el${sel}" data-cvi="${it.uid}" data-cvb style="left:${it.x}px;top:${it.y}px">
     <div class="element t-${c.type}${fd ? ' folded' : ''}">
@@ -5098,7 +5097,7 @@ function mdFull(src){
   }
   flush(); closeTo(-1); return out;
 }
-/* ---------- the living framework: edited in the page, one per report (meta/framework). See PLAN-framework.md and DATA-MODEL.md ----------
+/* ---------- the living framework: edited in the page, one per report (meta/framework). See DATA-MODEL.md ----------
    The built-in framework (the report folder's file) is the starting version. Once edited, the page's copy is used everywhere:
    the guide, the coach, writing craft, the panels and the coverage. Entries keep a stable key (an HTML comment under the heading) so sections stay linked when entries are renamed or reordered. */
 const FW_KEY_RE = /^<!-- key: ([\w.-]{1,40}) -->\s*$/;
@@ -5380,7 +5379,7 @@ function detailParts(c){
   const edit = ceDetailHTML(c) + (edCanEdit(c) ? `<p class="edit-only">${edBtn(c)}</p>` : '');
   return {chip: `<span class="chip">${esc(TYPE_LABEL[c.type])} ${cidBtn(c)}</span>${ceTag(c)}`, title: esc(c.drawerTitle || c.title), body: body + (c.gone ? '' : add) + edit};
 }
-/* #124 (Heath, 8 Dec 2026): on every tab but Build, a card's details open in a left panel built from Build's own parts (the .lp panel, its head,
+/* #124: on every tab but Build, a card's details open in a left panel built from Build's own parts (the .lp panel, its head,
    detailParts, the resize edge), pushing the page to the right. No overlay, no grey scrim. Minimise folds it to Build's rail; Close or Escape removes it. */
 function detailSplitHTML(inner){
   const c = ui.open && CARDS.get(ui.open); if (!c) return inner;
@@ -6575,9 +6574,9 @@ document.addEventListener('drop', e => {
   const setHdr = () => document.documentElement.style.setProperty('--hdr', topEl.offsetHeight + 'px');
   setHdr(); if (window.ResizeObserver) new ResizeObserver(setHdr).observe(topEl);
 }
-/* ---------- The framework as a guided flow: Why, Sections, Flow, Review (PLAN-framework-flow.md, spec issue #9) ----------
+/* ---------- The framework as a guided flow: Why, Sections, Flow, Review (spec issue #9) ----------
    The Framework tab in the top bar. The plan (meta/plan) and the Flow's layout (meta/flow) are structured documents, one each per report and shared by
-   every draft (ADR 0002). Until the analyst edits, the plan is seeded in memory from the Markdown framework with its text unchanged, and nothing is written.
+   every draft. Until the analyst edits, the plan is seeded in memory from the Markdown framework with its text unchanged, and nothing is written.
    The Markdown framework is now read only to seed the plan; the left panel's Framework tab is a compact guide to the current section's plan, and the guide,
    coach, craft and Draft review read Section plans (#16: the old Read / Edit / Coverage views are gone).
    Words: GLOSSARY.md (Key judgement, Section plan, Judgement, Link, Counters, Flow). */
@@ -6589,14 +6588,14 @@ const PL_KINDS = {supports: 'Supports', qualifies: 'Qualifies', counters: 'Count
 const PL_RES = {open: 'Not dealt with', answered: 'Answered', narrowed: 'Judgement narrowed', aside: 'Set aside'};
 const PL_AUDIENCE = ['Strategic (board, executives)', 'Operational (CTI leads, campaign defenders)', 'Tactical (SOC, detection engineers)', 'OT engineers and asset owners'];
 const PL_FORMATS = ['Long report', 'Short version or blog', 'Talk'];
-/* Flow is on the backlog (Heath, 8 Dec 2026): the Framework tab is Why / Hypothesis, Sections, Review. Flow's code, its document (meta/flow) and its tests stay;
+/* Flow is switched off for now: the Framework tab is Why / Hypothesis, Sections, Review. Flow's code, its document (meta/flow) and its tests stay;
    it comes back when window.__RB_FLOW__ is true (the tests) or localStorage 'rb-flow' is '1'. A plan's links made in Flow are kept and still count as evidence gathered */
 const flowOn = () => { if (window.__RB_FLOW__ === true) return true; try { return localStorage.getItem('rb-flow') === '1'; } catch (e) { return false; } };
 const PL_ALL_STEPS = [['why', 'Why / Hypothesis'], ['sections', 'Sections'], ['flow', 'Flow'], ['review', 'Review']];
 const plSteps = () => PL_ALL_STEPS.filter(([id]) => id !== 'flow' || flowOn());
 const plStepNo = id => `Step ${plSteps().findIndex(([k]) => k === id) + 1} of ${plSteps().length}`;
 const PL_INTENTS = ['Warn: a threat readers need to act on', 'Explain: how something works or happened', 'Correct a belief readers hold', 'Support a decision readers have to make'];
-const PL_HIST_MERGE = 10 * 60 * 1000; // hypothesis changes within 10 minutes of the last kept wording add no new entry (ADR 0010)
+const PL_HIST_MERGE = 10 * 60 * 1000; // hypothesis changes within 10 minutes of the last kept wording add no new entry
 const PL_QS = { // suggested questions to answer per format (#104): helpers for building out the section plans, never a replacement for them
   'Long report': ['What evidence would show the hypothesis is right?', 'What evidence would show it is wrong?', 'What happened, and when?', 'How did it work?', 'Who is behind it, and how sure can we be?', 'What does it mean for our readers, and what should they do first?', "What can't we find out, and why?"],
   'Short version or blog': ['What evidence would show the hypothesis is right?', 'What evidence would show it is wrong?', 'What is the one finding readers must take away?', 'What should readers do first?', "What don't we know yet?"],
@@ -7040,7 +7039,7 @@ const ceTag = c => c && c.edited ? `<span class="ed-tag${c.edited === 'changed' 
 const ceSync = docSync('cardedits', 'meta/cardedits', () => cardEdits, d => { cardEdits = ceSanitize(d); ceApply(); }, CE_KEY, 'The card edits');
 if (!RUNTIME) DOC_SYNCS.push(ceSync); // a runtime builder edits its cards/* documents instead
 function ceLoadLocal(){ if (RUNTIME) return; try { const v = JSON.parse(localStorage.getItem(CE_KEY) || 'null'); if (v) cardEdits = ceSanitize(v); } catch (e) {} ceApply(); }
-/* ---------- Sources register (#44, spec #43, ADR 0005) ----------
+/* ---------- Sources register (#44, spec #43) ----------
    One record per source the report uses, with its text when the analyst has it. Documents (DATA-MODEL.md, "Sources"):
      sources/<citekey>     {v:1, key, title, publisher, date, url, accessed, licence, kind:"web"|"pdf"|"manual", text?:{chunks, chars}}
      sourcetext/<citekey>  {v:1, text, chunk:1, of:N}, then sourcetext/<citekey>~2 … ~N: the text as Markdown with <!-- page: N --> or
@@ -7200,7 +7199,7 @@ const srcCanEdit = () => !!store.db && store.canWrite && store.mode !== 'readonl
    refCites(model): every citation in the export model, in order: the sources of each card in the report (srcsOfCard, many to many) and the citations
      in every paragraph, note, card text, details, quote citation, table and caption. refKeys(model): the citekeys of the references list, each once,
      only those in the register (a card cited by its id counts for the sources that card cites), ordered by first citation or A to Z (the report setting `refOrder` in meta/settings, "first" or "alpha").
-   The references list is an export appendix (EXPORT_APPENDICES): one entry per source, the source alone (no list of locations, Heath's default),
+   The references list is an export appendix (EXPORT_APPENDICES): one entry per source, the source alone (no list of locations, by default),
      from its sources/ record: citekey, publisher, title, date, URL, accessed. Card ids never reach it.
    precheck(model): the problems to see before exporting: unknown citekeys (only once the report has a register), citations with no location, card-id citations. Flags only; nothing is
      removed. PRECHECK_EXTRA takes more checks, (model) => [{sec, kind, label, cite, where}] (the quote check, #45, adds its own). */
@@ -7351,9 +7350,9 @@ async function srcDelete(key){ // the record and its text; a source the report b
   await store.db.doc('sources/' + key).delete();
   src.db.delete(key); src.texts.delete(key); src.probe.delete(key); qcSoon();
 }
-/* ---------- Quote check (#45, spec #43, ADR 0005) ----------
+/* ---------- Quote check (#45, spec #43) ----------
    Every source entry of every card (srcsOfCard: the headline quote, cquote, every `cites` entry and the citation's locations) is checked
-   against its source's text (srcText) under its location marker, by the one matcher, RB_QUOTES (desktop/lib/quote-match.js, inlined by
+   against its source's text (srcText) under its location marker, by the one matcher, RB_QUOTES (lib/quote-match.js, inlined by
    build.py; the MCP server and plugin-src/check_quotes.py use the same rule). An entry with a quote: verified, elsewhere (foundAt names
    where), not-found or no-text. An entry without one: located or no-marker. A card's status is its worst entry's (RB_QUOTES.worst).
    Results live in the page only (qc), are worked out again whenever the cards or the sources change, and are never stored: the check
@@ -7534,7 +7533,7 @@ function plCoverage(s){
 }
 function plStepState(id){
   const p = planNow(), w = p.why, js = p.sections.filter(s => s.kind !== 'none');
-  if (id === 'why'){ const t = x => !!String(x || '').trim(); // ADR 0010: the hypothesis or the key judgement, the intention (or an earlier plan's decision), the audience and a priority action
+  if (id === 'why'){ const t = x => !!String(x || '').trim(); // the hypothesis or the key judgement, the intention (or an earlier plan's decision), the audience and a priority action
     return (t(w.hyp) || t(w.kj)) && (t(w.intent) || t(w.decision)) && t(w.audience) && t(w.action) ? 'done' : [w.hyp, w.kj, w.conf, w.basis, w.intent, w.audience, w.decision, w.action, w.whyNow, w.format].some(t) || w.questions.some(q => t(q.text)) ? 'started' : 'empty'; }
   if (id === 'sections') return !p.sections.length ? 'empty' : p.sections.length >= 2 && js.every(s => s.heading.trim() && s.judgements.some(j => j.text.trim()) && s.closing.trim()) ? 'done' : 'started';
   if (id === 'flow') return !p.links.length ? 'empty' : js.every(s => plOutOf(s.id).length) && !plOpenCounters().length ? 'done' : 'started';
@@ -7690,7 +7689,7 @@ function plPickHTML(secId){
 }
 const plPickList = (hits, target) => hits.map(c => `<button type="button" class="pl-pick-row t-${c.type}" data-act="pl-pick" data-sec="${esc(target)}" data-id="${esc(c.id)}"><span class="chip">${esc(TYPE_LABEL[c.type])} ${esc(midClip(c.id))}</span><span>${esc(clip(c.title, 70))}</span></button>`).join('') || '<p class="gnote">No cards match.</p>';
 
-/* ---------- Flow: the plan running down the page (Heath's pick from the prototype: layout A, flowing down) ----------
+/* ---------- Flow: the plan running down the page (layout A, flowing down) ----------
    Key judgement at the top, Section plans below in reading order with their Judgements stacked inside, each plan's Elements and stickies in a band to
    its right, anything not linked in a last row. Section-to-section and judgement links run down the left gutter; Element links run straight across.
    Line style shows the kind (supports solid, qualifies dashed, counters heavy with an inverted tag): colour only ever means an Element type. */
@@ -7797,7 +7796,7 @@ function plWires(){
 }
 
 /* the Inspector: what is selected, its links, how to link it, counters to deal with, suggestions */
-/* Flow's left panel (#108, Heath): Library and Inspector as two tabs, on the same side as Build's panel. Selecting a box or a line opens the Inspector;
+/* Flow's left panel (#108): Library and Inspector as two tabs, on the same side as Build's panel. Selecting a box or a line opens the Inspector;
    its Back button (or Esc) returns to the Library and clears the selection */
 function flPanelHTML(ro){
   const sel = ui.plSel ? JSON.stringify(ui.plSel) : '';
@@ -7840,7 +7839,7 @@ function plInspHTML(ro){
   else if (CARDS.get(id)){ const c = CARDS.get(id); head = `<h4>Element</h4><p><span class="chip t-${c.type}">${esc(TYPE_LABEL[c.type])} ${esc(c.id)}</span></p><p><b>${esc(c.title)}</b> ${ceTag(c)}</p>${ro || !edCanEdit(c) ? '' : `<p>${edBtn(c, 'btn sm')}</p>`}${ro || !flow.items.includes(id) ? '' : `<p><button class="btn sm" type="button" data-act="pl-el-del" data-id="${esc(id)}">Take off the Flow</button></p>`}`; }
   return `${head}<h4>Links</h4>${linkRows}${linkBtns}${extra}<p><button class="btn sm ghost" type="button" data-act="pl-insp-back">Clear selection</button></p>`;
 }
-/* Flow's Library works like Build's (Heath, 8 Dec): the same search, type chips and filters (shared with Build), cards grouped by type.
+/* Flow's Library works like Build's: the same search, type chips and filters (shared with Build), cards grouped by type.
    Details opens a card in the Inspector; Add to Flow puts it on the board */
 function flLibHTML(ro){
   const shown = new Set(plFlowNodes().side.keys()), list = libFiltered().filter(c => !(ui.flHide && shown.has(c.id)));
@@ -8268,7 +8267,7 @@ document.addEventListener('pointermove', e => {
 });
 const flPanEnd = e => {
   if (!flPan || e.pointerId !== flPan.id) return; const moved = flPan.moved, empty = flPan.empty; flPan = null; flBoard()?.classList.remove('panning');
-  if (!moved && empty && e.type === 'pointerup' && !ui.plLink && (ui.plSel || ui.flTab === 'inspector')){ ui.plSel = null; ui.flTab = 'library'; render(); return; } // a plain click on empty board clears the selection (Heath, 8 Dec)
+  if (!moved && empty && e.type === 'pointerup' && !ui.plLink && (ui.plSel || ui.flTab === 'inspector')){ ui.plSel = null; ui.flTab = 'library'; render(); return; } // a plain click on empty board clears the selection
   if (moved){ plSuppressClick = true; setTimeout(() => { plSuppressClick = false; }, 0); } // a pan is not a click: the selection and a link being drawn stay as they were
 };
 document.addEventListener('pointerup', flPanEnd); document.addEventListener('pointercancel', flPanEnd);

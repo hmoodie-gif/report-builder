@@ -83,7 +83,7 @@ test('db.set/get/update/list/delete round-trip into the report\'s store folder',
   const doc = {sections: [{id: 's1', title: 'From the MCP test', elements: []}], updatedAt: '2026-12-04T00:00:00Z'};
   value(await call('rb_db_set', {report: 'demo', path: 'drafts/main', data: doc}));
   const file = path.join(fx.research, 'working-drafts', 'demo-item', 'builder', 'store', 'drafts', 'main.json');
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), doc, 'the same JSON file the desktop app writes');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), doc, 'the same JSON file the folder store writes');
   assert.deepEqual(value(await call('rb_db_get', {report: 'demo', path: 'drafts/main'})), {exists: true, data: doc});
   value(await call('rb_db_update', {report: 'demo', path: 'drafts/main', data: {name: 'Draft 1'}}));
   const l = value(await call('rb_db_list', {report: 'demo', collection: 'drafts'}));
@@ -119,7 +119,7 @@ test('db.changes: a cursor, other writers\' changes, never the asking view\'s ow
   value(await call('rb_db_set', {report: 'my-report', path: 'drafts/live', data: {n: 2}})); // a write with no view: a model-facing tool
   const tool = value(await call('rb_db_changes', {report: 'my-report', view: 'va', since: own.cursor}));
   assert.deepEqual(tool.changes, ['drafts/live']);
-  fs.writeFileSync(path.join(fx.reports, 'my-report', 'builder', 'store', 'drafts', 'live.json'), '{"n": 3}'); // the desktop app or a file edit
+  fs.writeFileSync(path.join(fx.reports, 'my-report', 'builder', 'store', 'drafts', 'live.json'), '{"n": 3}'); // a file edit
   let file = {changes: []};
   for (let i = 0; i < 20 && !file.changes.length; i++){ await sleep(100); file = value(await call('rb_db_changes', {report: 'my-report', view: 'va', since: tool.cursor})); }
   assert.deepEqual(file.changes, ['drafts/live'], 'a file edit is seen');

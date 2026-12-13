@@ -33,7 +33,7 @@ test('the base page boots in the host frame and a draft edit reaches the store',
   // ops the server does not offer reject cleanly, and the page hid what needs them
   assert.equal(await frame().evaluate(`window.__rbHost.invoke('dictation.start', {}).then(() => 'resolved', e => e.code)`), 'unsupported_op');
   assert.equal(await frame().evaluate(`window.__rbHost.invoke('sample.available', {})`), false, 'neither this host nor this client can sample');
-  assert.equal(await frame().evaluate(`window.__rbHost.invoke('mcp.listTools', {server: 'host:attack'}).then(() => 'resolved', e => e.code)`), 'unsupported_op', 'no ATT&CK ops (taken out 2026-12-08)');
+  assert.equal(await frame().evaluate(`window.__rbHost.invoke('mcp.listTools', {server: 'host:attack'}).then(() => 'resolved', e => e.code)`), 'unsupported_op', 'no ATT&CK ops');
   assert.equal(await frame().evaluate(`!store.sample && !document.querySelector('[data-act="atk"]')`), true, 'no coach without its op, and no ATT&CK button');
   assert.deepEqual(await frame().evaluate(`window.__rbHost.invoke('display.get', {})`), {mode: 'inline', available: ['inline', 'fullscreen'], theme: 'dark'});
   assert.deepEqual(errors, [], 'no page errors');

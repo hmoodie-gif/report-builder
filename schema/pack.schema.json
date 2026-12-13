@@ -54,7 +54,7 @@
    }
   },
   "attack": {
-   "description": "No longer read (ATT&CK ID checks were taken out on 2026-12-08); validate_pack.py warns."
+   "description": "Not read (the builder does not check ATT&CK IDs); validate_pack.py warns."
   }
  }
 }

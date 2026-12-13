@@ -33,7 +33,7 @@
    "type": "integer",
    "minimum": 1,
    "maximum": 1,
-   "description": "The pack format (desktop/lib/formats.js, 'pack/manifest'); missing means 1."
+   "description": "The pack format (lib/formats.js, 'pack/manifest'); missing means 1."
   },
   "exportSlug": {
    "type": "string",

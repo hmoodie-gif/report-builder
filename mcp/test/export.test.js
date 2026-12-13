@@ -1,5 +1,5 @@
 // Ticket #36 over real stdio: exports land in the report's exports folder (and nothing outside it), stored images come
-// back in chunks with the desktop app's type allow-list and size limit, the coach samples only where the client can,
+// back in chunks with the type allow-list and size limit, the coach samples only where the client can,
 // and ATT&CK lookups reach the Research folder's server (a fake stdio server here) or say it is not connected.
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,7 +78,7 @@ test('downloads.save refuses anything but a plain file name', async () => {
   assert.deepEqual(fs.readdirSync(fx.root).sort(), ['Research', 'TIA reports']);
 });
 
-test('assets.read returns a stored image in chunks, with the desktop app\'s types and limit', async () => {
+test('assets.read returns a stored image in chunks, with the allowed types and limit', async () => {
   let b64 = '', offset = 0, r, n = 0;
   do { r = value(await call(client, 'rb_assets_read', {report: 'demo', id: 'apic1', offset})); b64 += r.chunk; offset = r.next; n++; } while (!r.done);
   assert.ok(n >= 3, n + ' chunks'); assert.equal(r.type, 'image/png');
@@ -102,7 +102,7 @@ test('the coach samples through the client only when the client can', async () =
   assert.equal(value(await call(plain, 'rb_sampling_create', {report: 'my-report', prompt: 'x'})).error.code, 'capability_disabled');
 });
 
-test('the ATT&CK ops are gone (taken out 2026-12-08)', async () => {
+test('there are no ATT&CK ops', async () => {
   const {tools} = await client.listTools();
   assert.ok(!tools.some(x => /^rb_mcp_/.test(x.name)), 'no rb_mcp_* tools');
 });

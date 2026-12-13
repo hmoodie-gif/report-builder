@@ -34,7 +34,7 @@
     $('.tab[data-tab="build"]')?.click(); ui.side = 'library'; ui.lib = true; ui.out = 'edit'; render(); await tick();
     $('[data-act="lib-view"][data-v="sources"]')?.click(); await tick();
     facts.sourcesShown = $$('.src-list .src-row').length;
-    // many to many (Heath, 8 Dec): every quote in the evidence register reaches its finding card as `cites`
+    // many to many: every quote in the evidence register reaches its finding card as `cites`
     facts.cardsWithCites = DATA.cards.filter(c => (c.cites || []).length).length;
     facts.citesTotal = DATA.cards.reduce((n, c) => n + (c.cites || []).length, 0);
     facts.sourcesCited = srcList().filter(s => srcCitedBy(s.key).length).length;

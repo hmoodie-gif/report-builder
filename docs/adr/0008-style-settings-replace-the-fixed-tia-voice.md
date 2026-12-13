@@ -1,3 +1,0 @@
-# Style settings replace the fixed TIA voice
-
-Every Claude prompt said "Write in Australian English" and "TIA is the author", dates were `en-AU` and the header mark was "TIA". For an open-source tool used by any CTI team, the voice, spelling, date format, uncertainty scale and header mark become a per-report **Style**, defaulted from the app and overridable by a pack; every prompt is built by one helper that reads it. Heath's private packs set the TIA style in `pack.json`, so his reports don't change. The shipped writing skills read the same style, and TIA's own voice becomes a private style profile. The product's default name and mark are neutral ("Report Builder"); this is a call Heath has yet to confirm (`PLAN-release-features.md`, call 1).

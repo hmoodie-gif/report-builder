@@ -43,7 +43,7 @@ test('the Research folder is found when the report-builder folder is given inste
 test('the older layout still works: workspaces.json and packs inside <Research>/tools/report-builder (until #63)', async () => {
   const fx = makeFixture();
   try {
-    const W = (await import('../../desktop/lib/workspaces.js')).default;
+    const W = (await import('../../lib/workspaces.js')).default;
     fs.renameSync(path.join(fx.packs, 'workspaces.json'), path.join(fx.builder, 'workspaces.json'));
     fs.renameSync(fx.demoDir, path.join(fx.builder, 'packs', 'demo'));
     const cfg = resolveConfig(['--research', fx.research], {});
@@ -57,7 +57,7 @@ test('the older layout still works: workspaces.json and packs inside <Research>/
 test('a pack in the builder wins over one of the same name in builder-packs, as packpaths.py has it', async () => {
   const fx = makeFixture();
   try {
-    const W = (await import('../../desktop/lib/workspaces.js')).default;
+    const W = (await import('../../lib/workspaces.js')).default;
     assert.equal(W.packDir(fx.research, 'demo'), fx.demoDir);
     fs.mkdirSync(path.join(fx.builder, 'packs', 'demo'), {recursive: true});
     fs.writeFileSync(path.join(fx.builder, 'packs', 'demo', 'pack.json'), '{}');

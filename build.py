@@ -69,7 +69,7 @@ def build(pack, fonts_dir=None):
         sys.exit(SKIPPED)
     os.environ["RB_BUILDER"] = str(HERE)  # how a pack outside this folder finds engine helpers (engine/corpus_cards.py)
     data = load(pdir / "extract.py", f"extract_{pack}").extract(repo)
-    if manifest.get("runtime") is not True:  # the Vulnerability check: one card per CVE named in the evidence (engine/vulns.py, docs/adr/0003)
+    if manifest.get("runtime") is not True:  # the Vulnerability check: one card per CVE named in the evidence (engine/vulns.py)
         data, note = load(HERE / "engine" / "vulns.py", "vulns").add_vulnerability_cards(manifest, data)
         if note:
             print(f"{pack}: {note}")
@@ -117,8 +117,8 @@ def build(pack, fonts_dir=None):
     tpl = (HERE / "engine" / "template.html").read_text(encoding="utf-8")
     html = tpl
     for mark, value in (("/*__FONTS__*/", fonts_css), ("/*__PAGE_TITLE__*/", html_escape(manifest["pageTitle"])), ("<!--__GUIDE__-->", guide), ("<!--__DESIGN__-->", design_css), ("<!--__HOWTO__-->", howto),
-                        ("/*__FORMATS__*/", (HERE / "desktop" / "lib" / "formats.js").read_text(encoding="utf-8").replace("</", "<\\/")),
-                        ("/*__QUOTE_MATCH__*/", (HERE / "desktop" / "lib" / "quote-match.js").read_text(encoding="utf-8").replace("</", "<\\/")),
+                        ("/*__FORMATS__*/", (HERE / "lib" / "formats.js").read_text(encoding="utf-8").replace("</", "<\\/")),
+                        ("/*__QUOTE_MATCH__*/", (HERE / "lib" / "quote-match.js").read_text(encoding="utf-8").replace("</", "<\\/")),
                         ("/*__REASONS__*/null", json.dumps(json.loads((HERE / "schema" / "reasons.json").read_text(encoding="utf-8")), ensure_ascii=False).replace("</", "<\\/")),
                         ("/*__DATA__*/null", json.dumps(out, ensure_ascii=False).replace("</", "<\\/"))):
         if html.count(mark) != 1:

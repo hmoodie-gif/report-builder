@@ -1,4 +1,4 @@
-// Bridge ops for the coach and the chat, and the report's stored images, inside an MCP Apps host (ticket #36, ADR 0004).
+// Bridge ops for the coach and the chat, and the report's stored images, inside an MCP Apps host (ticket #36).
 // bridge.js merges localOps() into LOCAL_OPS and calls showImages() once the page is in the frame.
 //
 // Coach (sample.available / run / abort, the page's existing contract, see engine rbHostClaude):
@@ -70,7 +70,7 @@ export function localOps({app, err, serverOps, callServer}){
 }
 
 /* ---------- images ----------
-   The page shows a stored image as <img src="/_blob/<id>">, which the desktop app serves (rb://ws/_blob/<id>). A frame
+   The page shows a stored image as <img src="/_blob/<id>">. A frame
    has nothing at that path, so each such image gets its picture as a data: URL read through the server's assets.read
    (the spec's default CSP allows img-src data:). An SVG shown through <img> never runs script. Markdown exports keep
    /_blob/<id>, because the page builds them from its own state, not from the rendered images. */

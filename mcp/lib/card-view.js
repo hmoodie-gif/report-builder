@@ -97,7 +97,7 @@ function sectionView(report, draft, sec, cards, defs){
     cards: ids.map(id => { const c = cards.get(id); return c ? {id, title: clip(c.title, 200), type: typeView(defs, c.type)} : {id: clip(id, 80), missing: true}; })};
 }
 
-// What Claude hands the view from a report's Claude artifact, the master copy (#136, Heath 2026-12-08): a card or a draft
+// What Claude hands the view from a report's Claude artifact, the master copy (#136): a card or a draft
 // section as Claude read it from the artifact's database, shown as it is (untrusted, clipped and escaped like file data).
 const TYPE_DEF = z.object({k: z.string().max(40), label: z.string().max(80).optional(), role: z.string().max(40).optional(), glyph: z.string().max(20).optional(), colour: z.string().max(10).optional()});
 export const ARTIFACT_ARGS = {

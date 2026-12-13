@@ -515,7 +515,7 @@ const toLib = () => { if (typeof sideMode === 'function' && (!ui.lib || sideMode
       out.push('unfolded left column back to a column: ' + (getComputedStyle(E('e1').querySelector('.el-side')).flexDirection === 'column'));
       state.sections = JSON.parse(keep); ui.detEdit.clear(); ui.folded.clear(); ui.open = null; ui.side = 'framework'; ui.out = keepUi.out; ui.lib = keepUi.lib; ui.lib = keepUi.fw; render(); await tick();
     }
-    // ---------- Canvas view (PLAN-canvas.md) ----------
+    // ---------- Canvas view ----------
     {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const keepS = JSON.stringify(state.sections), keepUi = {lib: ui.lib, fw: ui.lib, out: ui.out};
@@ -939,7 +939,7 @@ const toLib = () => { if (typeof sideMode === 'function' && (!ui.lib || sideMode
       out.push('--canvas title buttons gone--', 'group: ' + !!$('[data-act="cv-titles"]'), 'selection bar: ' + ($('#cvSelBar') ? $('#cvSelBar').innerText.replace(/\s+/g, ' ').trim() : '(none)'));
       store.sample = keepSample; cvSel.clear(); canvasState = sanitizeCanvas(null); ui.out = keepOut; render(); await tick();
     }
-    // ---------- A card on the canvas is a full element (Heath, 2026-11-02) ----------
+    // ---------- A card on the canvas is a full element ----------
     {
       const R = n => n.getBoundingClientRect();
       const keepS = JSON.stringify(state.sections), keepUi = {lib: ui.lib, fw: ui.lib, out: ui.out, side: ui.side}, keepSample = store.sample;
@@ -1085,7 +1085,7 @@ const toLib = () => { if (typeof sideMode === 'function' && (!ui.lib || sideMode
       store.sample = keepSample; ui.review = null;
       state.sections = JSON.parse(keepS); ui.lib = keepUi.lib; ui.lib = keepUi.fw; ui.out = keepUi.out; ui.tab = keepUi.tab; ui.side = keepUi.side; render(); window.scrollTo(0, 0); await tick();
     }
-    // ---------- Canvas: whole sections outside the draft frame (Heath, 2026-11-06) ----------
+    // ---------- Canvas: whole sections outside the draft frame ----------
     {
       const R = n => n.getBoundingClientRect();
       const wait = ms => new Promise(r => setTimeout(r, ms));

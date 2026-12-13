@@ -1,11 +1,11 @@
 """Where the builder finds packs: the one place every tool asks (build.py, check_all.py, new_pack.py, import_draft.py,
-make_artifact.py, tests/smoke_debug.py; desktop/lib/workspaces.js mirrors it for the desktop app and the MCP App).
+make_artifact.py, tests/smoke_debug.py; lib/workspaces.js mirrors it for the MCP App).
 
 Packs are looked for, in this order (the first folder holding <name>/pack.json wins):
   1. packs/ in this folder: the packs that ship with the builder (base, artex)
   2. every folder in RB_PACK_DIRS (environment, separated by os.pathsep: ";" on Windows, ":" elsewhere)
   3. <Research>/builder-packs/, where <Research> is RB_RESEARCH, else the folder two levels up when this builder sits at
-     <Research>/tools/report-builder (Heath's PC and the cloud worktree from scripts/cloud-setup.sh)
+     <Research>/tools/report-builder 
 
 Private packs live in the Research repo's builder-packs/ and are never committed here. A pack's extract.py that needs
 an engine helper (engine/corpus_cards.py) finds the builder through RB_BUILDER, which build.py sets before it runs one.

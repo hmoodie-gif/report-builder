@@ -1,5 +1,5 @@
 {
- "about": "Shared test vectors for the quote matcher (#45, ADR 0005). desktop/lib/quote-match.js (tests/quote-match.js) and plugin-src/check_quotes.py (tests/test_plugin.py) must both give `status` and `foundAt` for every case. checkQuote({quote, location}, source).",
+ "about": "Shared test vectors for the quote matcher (#45). lib/quote-match.js (tests/quote-match.js) and plugin-src/check_quotes.py (tests/test_plugin.py) must both give `status` and `foundAt` for every case. checkQuote({quote, location}, source).",
  "normalise": [
   {
    "text": "The “actor’s” tool — v2.1",

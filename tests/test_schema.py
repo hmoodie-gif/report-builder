@@ -5,7 +5,7 @@
   schemaBlind breaks a rule JSON Schema can't state, so the schema must accept it, and the case says why).
   The page's side (rtCard, rtTable, rtManifest, sanitize on the same cases) is tests/schema.js, run by tests/run_runtime.py.
 - Every reason code in schema/reasons.json is used by a case, and every case uses only known codes.
-- The schema's format versions match desktop/lib/formats.js, and validate_pack.py's.
+- The schema's format versions match lib/formats.js, and validate_pack.py's.
 - The shipped packs (pack.json), the example's evidence (pack-data.json) and the example's drafts match the schema.
 Run: python -I tests/test_schema.py (check_all.py runs it too). Needs jsonschema (requirements-dev.txt), and Node.js for the format check.
 """
@@ -112,10 +112,10 @@ class Schema(unittest.TestCase):
                 if codes & skip:  # a reader stops at the reason it leaves a document out for
                     self.assertEqual(len(case["codes"]), 1, case["name"])
 
-    @unittest.skipUnless(shutil.which("node"), "Node.js is needed to read desktop/lib/formats.js")
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed to read lib/formats.js")
     def test_format_versions_match_the_registry(self):
         js = "const F = require(process.argv[1]); console.log(JSON.stringify(Object.fromEntries(F.kinds.map(k => [k, F.current(k)]))));"
-        cur = json.loads(subprocess.run(["node", "-e", js, str(ROOT / "desktop" / "lib" / "formats.js")], capture_output=True, text=True, check=True).stdout)
+        cur = json.loads(subprocess.run(["node", "-e", js, str(ROOT / "lib" / "formats.js")], capture_output=True, text=True, check=True).stdout)
         self.assertEqual(self.vp.CARD_FORMAT, cur["cards/*"])
         self.assertEqual(self.vp.TABLE_FORMAT, cur["tables/*"])
         self.assertEqual(self.schemas["card.schema.json"]["properties"]["v"]["maximum"], cur["cards/*"])

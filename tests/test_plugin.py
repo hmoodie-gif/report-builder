@@ -140,7 +140,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(ok and "<title>Water &lt;Sector&gt; Report</title>" in new, "prepare_page.py writes the escaped title")
     check(ok and re.sub(r"<title>[^<]*</title>", "", new, count=1) == re.sub(r"<title>[^<]*</title>", "", page.read_text(encoding="utf-8"), count=1), "prepare_page.py changes nothing but the title")
 
-    # the quote checker: the builder's matching rule (desktop/lib/quote-match.js), held to the shared vectors; failures reported, never dropped
+    # the quote checker: the builder's matching rule (lib/quote-match.js), held to the shared vectors; failures reported, never dropped
     import importlib.util
     spec = importlib.util.spec_from_file_location("check_quotes", HERE / "plugin-src" / "check_quotes.py")
     cq = importlib.util.module_from_spec(spec); spec.loader.exec_module(cq)

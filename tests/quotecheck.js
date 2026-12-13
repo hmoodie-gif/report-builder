@@ -1,4 +1,4 @@
-/* The quote check (#45, spec #43, ADR 0005): every card's quotes checked word for word against its sources' text, in the page. Run by run_runtime.py.
+/* The quote check (#45, spec #43): every card's quotes checked word for word against its sources' text, in the page. Run by run_runtime.py.
    The seed has a verified card, a card whose quote is on another page, a card whose quote is not in the source, a card with several cites
    (all verified), a card citing a source with no text, a card citing only a location and a card citing nothing. The check must change nothing in the database. */
 (function(){

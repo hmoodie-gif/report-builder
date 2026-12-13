@@ -1,4 +1,4 @@
-// The document store both the desktop app and the MCP App write to (desktop/lib/store.js).
+// The document store the MCP App writes to (lib/store.js).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-const {Store} = createRequire(import.meta.url)('../../desktop/lib/store.js');
+const {Store} = createRequire(import.meta.url)('../../lib/store.js');
 
 test('a Snapshot path with ~ (snapshots/<draft>~<n>) saves, reads back and lists', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rb-store-'));

@@ -1,6 +1,6 @@
 # Contributing
 
-TIA Report Builder is maintained on an occasional basis. There is no promise of regular releases, support or a response time. Issues and pull requests are welcome and are looked at when time allows.
+Report Builder is maintained on an occasional basis. There is no promise of regular releases, support or a response time. Issues and pull requests are welcome and are looked at when time allows.
 
 ## Build and test
 
@@ -11,10 +11,10 @@ A plain clone builds and tests the two packs it ships (`base`, `artex`). Packs k
 ```
 python -I build.py <pack> <fonts dir>     # build one pack into dist/
 python -I check_all.py <fonts dir>        # build and test every pack
-cd desktop && npm test                    # the desktop app on a scratch store
+cd mcp && npm ci && npm test              # the MCP App
 ```
 
-Run `check_all.py` after any engine change, never against one pack only. In a cloud session, run the desktop tests as described in `desktop/README.md`.
+Run `check_all.py` after any engine change, never against one pack only.
 
 ## Issues
 
