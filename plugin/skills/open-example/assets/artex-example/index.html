@@ -478,6 +478,12 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* report guide: the framework entry a section is linked to, shown on the section */
 .guide{padding:8px 12px 10px 14px;border-bottom:1px solid var(--line-soft);background:var(--bg);display:grid;gap:8px;min-width:0}
 .sec.collapsed .guide{display:none}
+.bp-guide summary{cursor:pointer;list-style:none}.bp-guide summary::-webkit-details-marker{display:none}.bp-guide .bp-name{font-weight:600;min-width:0;overflow-wrap:anywhere}.bp-guide .gstep-body{font-size:13px}
+.do-panel{margin:8px 0 12px;border:1px solid var(--line-soft);border-radius:6px;background:var(--bg)}.do-panel>summary{cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.do-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:4px 12px 12px;min-width:0}.do-col{min-width:0}.do-col h4{margin:4px 0 8px}
+.do-field{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line-soft)}.do-field label{font-weight:600}.do-field label small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.do-panel input[type=checkbox]{width:auto;flex:none;margin:3px 0 0;padding:0}.do-pirs label,.do-check{display:flex;gap:8px;align-items:flex-start;font-weight:400}.do-check{margin:8px 0}
+.do-uses,.do-pirs{margin:4px 0 8px;padding-left:18px}.do-pirs{list-style:none;padding-left:0}.do-pirs li{margin:4px 0}.do-check{display:flex;gap:6px;align-items:flex-start;margin:6px 0;font-size:13px}.pop .pop-sub{margin:8px 0 2px;font-size:12px;color:var(--faint)}
 .guide-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .guide-head select,.guide-pick select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:11.5px;min-width:0;max-width:100%;flex:1 1 200px;text-overflow:ellipsis}
 .guide-pick{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 14px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
@@ -1989,6 +1995,7 @@ const RB_FORMATS = (() => {
     'meta/settings': {path: /^meta\/settings$/, current: 1, migrations: []},
     'meta/seeded': {path: /^meta\/seeded$/, current: 1, migrations: []},
     'meta/artifact': {path: /^meta\/artifact$/, current: 1, migrations: []},
+    'meta/draftopts': {path: /^meta\/draftopts$/, current: 1, migrations: []},  // each draft's blueprint, audience, format, questions and publication settings
     'suggestions/*': {path: /^suggestions\/[^/]+$/, current: 1, migrations: []},
     'claudeEdits/*': {path: /^claudeEdits\/[^/]+$/, current: 1, migrations: []},
     'snapshots/*': {path: /^snapshots\/[^/]+$/, current: 1, migrations: []},
@@ -1997,6 +2004,7 @@ const RB_FORMATS = (() => {
     // the pack manifest: pack.json in a folder pack, pack/manifest in a runtime builder's database. Its version is `formatVersion`
     'pack/manifest': {path: /^pack\/manifest$/, current: 1, migrations: [], field: 'formatVersion'},
     'cards/*': {path: /^cards\/[^/]+$/, current: 1, migrations: []},
+    'deletedCards/*': {path: /^deletedCards\/[^/]+$/, current: 1, migrations: []},  // a card delete_card took out, kept for restore_card (public #5)
     'tables/*': {path: /^tables\/[^/]+$/, current: 1, migrations: []},
     'sources/*': {path: /^sources\/[^/]+$/, current: 1, migrations: []},  // the Sources register (#44)
     'sourcetext/*': {path: /^sourcetext\/[^/]+$/, current: 1, migrations: []},
@@ -2184,6 +2192,96 @@ if (typeof module === 'object' && module && module.exports) module.exports = RB_
 
 </script>
 <script>
+// The defang check (public issues #6 and #8): finds indicators written live in text, so an IP address, domain or URL in a card
+// or an export can't be clicked or resolved by accident. Shared like quote-match.js: build.py inlines this file into
+// engine/template.html (the /*__DEFANG__*/ placeholder) and mcp/ requires it from here. Plain JavaScript, no DOM, no I/O.
+// It only reports: it never edits a card, a quote or a draft. Each finding carries the defanged form to suggest.
+//
+// What counts as live:
+//   url        http://, https:// or ftp:// followed by a host (hxxp, hXXps and fxp are defanged already)
+//   ipv4       four dot-separated numbers 0-255 with every dot live (198.51.100.7)
+//   ipv6       hex groups with colons, at least three groups or a "::", and at least one hex letter or "::" (2001:db8::1)
+//   domain     labels joined by live dots ending in a known top-level domain (example.com, nip.io)
+//   malformed  a defang that went wrong: a bracket holding a dot and a digit, as in 38[.]33[.1]37[.]165
+// A half-defanged name is still reported for its live part: 179.43.175.22.nip[.]io gives the live address 179.43.175.22.
+// Not reported: product names on the allowlist (ASP.NET, VB.NET, Microsoft.NET, .NET, Node.js and the like), version numbers
+// (v1.2.3.4, or three parts like 4.8.1), and file names whose last part is a common file extension (readme.md, setup.py).
+// The suggested form defangs the last dot (198.51.100[.]7, example[.]com) and the scheme (hxxps://example[.]com/path).
+'use strict';
+const RB_DEFANG = (() => {
+  // generic top-level domains seen in reporting; every two-letter country code counts as well (CC below)
+  const GTLD = new Set(('com net org info biz gov edu mil int arpa io co ai app dev xyz top online site club shop store tech cloud live ' +
+    'pro space website fun icu vip work link click today world life news blog email host press win bid loan date men racing review ' +
+    'stream download trade party science cricket faith accountant webcam zip mov page support services network digital systems ' +
+    'solutions company group agency center media tools software one global run monster rest buzz best cyou lol wtf ink').split(' '));
+  const CC = /^[a-z]{2}$/;
+  // a name whose last part is one of these reads as a file, not a host, when it has only two parts
+  const FILE_EXT = new Set('md py sh js ts ps rs pl rb cs go vb hs ml'.split(' '));
+  // product and framework names that look like domains
+  const ALLOW = new Set(['asp.net', 'vb.net', 'microsoft.net', 'ado.net', 'dotnet.net', 'node.js', 'next.js', 'vue.js', 'react.js', 'nuxt.js',
+    'express.js', 'three.js', 'd3.js', 'chart.js', 'socket.io', 'ethers.js', 'web3.js', 'deno.land', 'k8s.io', 'cert.pl']);
+
+  const IPV4 = /(?<![\w.\[])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w]|\.\d)/g;
+  const IPV6 = /(?<![\w:.])(?:[0-9a-f]{1,4}:){2,7}(?::|[0-9a-f]{1,4})(?:[0-9a-f]{0,4}:?)*(?:[0-9a-f]{1,4})?(?![\w:])/gi;
+  const URL_RE = /\b(?:https?|ftp):\/\/[^\s<>"'`)]+/gi;
+  const DOMAIN = /(?<![\w.\-\/\[])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,23}(?![\w\-]|\.[a-z0-9])/gi;
+  const MALFORMED = /(?<![\w\[])[\w-]*(?:\[[^\]\s]{0,6}\]|\([.]\)|\{[.]\})[\w-]*(?:(?:\[[^\]\s]{0,6}\]|\.|\([.]\))[\w-]+)*/g;
+
+  const isTld = t => { t = t.toLowerCase(); return GTLD.has(t) || CC.test(t); };
+  const defangHost = h => { const i = h.lastIndexOf('.'); return i < 0 ? h : h.slice(0, i) + '[.]' + h.slice(i + 1); };
+  function defang(value, kind){
+    const v = String(value || '');
+    if (kind === 'url'){
+      const m = /^([a-z]+):\/\/([^\/?#:]+)(.*)$/i.exec(v); if (!m) return v;
+      const scheme = m[1].toLowerCase() === 'ftp' ? 'fxp' : m[1].replace(/t/gi, 'x');
+      const host = m[2].includes(':') ? m[2] : defangHost(m[2]);
+      return `${scheme}://${host}${m[3]}`;
+    }
+    if (kind === 'ipv6') return v.replace(/:/g, '[:]');
+    if (kind === 'malformed'){ const live = v.replace(/\[([^\]]*)\]|\(([.])\)|\{([.])\}/g, (_, a, b, c) => (a ?? b ?? c ?? '').replace(/dot/i, '.')); return live.replace(/\./g, '[.]'); } // the source defanged every dot: keep that style, done right
+    return defangHost(v); // ipv4, domain
+  }
+  // the findings in text, in order; each {kind, value, defanged, index}. Overlaps keep the first (a URL's host is not reported again).
+  function scan(text){
+    const s = String(text == null ? '' : text).slice(0, 2000000), out = [], taken = [];
+    const free = (a, b) => !taken.some(([x, y]) => a < y && b > x);
+    const add = (kind, value, index) => { const end = index + value.length; if (!free(index, end)) return; taken.push([index, end]); out.push({kind, value, defanged: defang(value, kind), index}); };
+    for (const m of s.matchAll(URL_RE)){
+      let v = m[0].replace(/[.,;:!?]+$/, ''); if (!v.includes('[')) v = v.replace(/\]+$/, ''); const host = (/^[a-z]+:\/\/([^\/?#]+)/i.exec(v) || [])[1] || '';
+      if (/\[\.\]|\[:\]/.test(host)) continue; // the host is defanged; only the scheme is live, so the link cannot resolve
+      add('url', v, m.index);
+    }
+    for (const m of s.matchAll(IPV4)){
+      if (/v(?:ersion)?\s?$/i.test(s.slice(Math.max(0, m.index - 8), m.index))) continue; // v1.2.3.4, version 1.2.3.4
+      add('ipv4', m[0], m.index);
+    }
+    for (const m of s.matchAll(IPV6)){
+      const v = m[0];
+      if ((v.match(/:/g) || []).length < 2 || !(/::/.test(v) || /[a-f]/i.test(v))) continue; // a time (12:30:45) or a ratio
+      if (v.split(':').some(g => g.length > 4)) continue;
+      add('ipv6', v, m.index);
+    }
+    for (const m of s.matchAll(DOMAIN)){
+      const v = m[0], low = v.toLowerCase(), parts = low.split('.'), tld = parts[parts.length - 1];
+      if (!isTld(tld) || ALLOW.has(low)) continue;
+      if (/^\d+(\.\d+)*$/.test(parts.slice(0, -1).join('.')) && /^\d/.test(low)) continue; // a number followed by letters
+      if (parts.length === 2 && FILE_EXT.has(tld)) continue; // readme.md, setup.py
+      if (parts.every(p => /^\d+$/.test(p) || p === tld) && parts.length > 2) continue;
+      add('domain', v, m.index);
+    }
+    for (const m of s.matchAll(MALFORMED)){
+      const v = m[0], brackets = v.match(/\[[^\]]*\]/g) || [];
+      if (!brackets.some(b => /\./.test(b) && /\d/.test(b) && b !== '[.]')) continue; // [.] alone is the right form
+      add('malformed', v, m.index);
+    }
+    return out.sort((a, b) => a.index - b.index);
+  }
+  return {scan, defang, ALLOW};
+})();
+if (typeof module === 'object' && module && module.exports) module.exports = RB_DEFANG;
+
+</script>
+<script>
 const BAKED = {"built": "", "pack": {"formatVersion": 1, "id": "base", "design": "console", "runtime": true, "title": "Report builder", "pageTitle": "Report Builder Base", "subtitle": "Base template", "storage": "rb-base", "exportSlug": "report", "idPattern": "\\b[A-Z]{1,4}-\\d{1,4}\\b", "unknownRefHint": "Not a card in this builder", "citedByTitle": "Referenced by", "quoteCite": "card", "frameworkExpand": "^report shape", "types": [{"k": "incident", "label": "Incident", "colour": "#F86F84", "tint": true, "role": "incident"}, {"k": "finding", "label": "Finding", "colour": "#FB923C", "role": "finding"}, {"k": "analysis", "label": "Analysis", "colour": "#92E6FB", "role": "analysis"}, {"k": "source", "label": "Source", "colour": "#B985FF", "role": "source"}, {"k": "limit", "label": "Limit", "colour": "#E3F26D", "role": "limit"}, {"k": "module", "label": "Module", "colour": "#5EEAD4", "role": "entity"}, {"k": "conflict", "label": "Conflict", "colour": "#F472B6", "role": "limit", "glyph": "diamond"}, {"k": "vuln", "label": "Vulnerability", "colour": "#8C9EFF", "role": "vulnerability"}], "filters": [], "tabs": []}, "cards": [], "tables": {}, "framework": "", "frameworkTemplate": "# Report framework: {{TITLE}}\n\nWorking title. Internal framework, <date> · <author>. Built from <the research files this draws on>.\n\n**The report in one sentence:** <what the reader should believe after reading, as a claim, not a topic>\n\n---\n\n## Goals\n\nWhat the report has to do for the reader, in priority order.\n\n1. <goal one>\n2. <goal two>\n3. <goal three>\n\n## Why this report\n\n- **Why this topic, now:** <what changed, or what the reader is getting wrong>\n- **Why this approach:** <why this evidence and this angle>\n- **What we learned from earlier reports:** <voice, structure and mistakes to carry over or avoid>\n\n## Reader and the decision they face\n\n- **Reader:** <who, and what they already know>\n- **Decision:** <what they have to decide or do after reading>\n- **What stops them today:** <the gap this report closes>\n\n## Report shape\n\nOne section per claim. Name each section by what it proves, then list the cards that back it.\n\n### 1. <Section title as a claim>\n\n- **Claim:** <one sentence>\n- **Evidence:** <card ids, for example MFG-01, A-02>\n- **Reader takeaway:** <what they do with it>\n\n### 2. <Section title as a claim>\n\n- **Claim:**\n- **Evidence:**\n- **Reader takeaway:**\n\n### 3. <Call to action>\n\n- **Ask:** <the one thing you want the reader to do>\n\n## What the evidence does and doesn't show\n\n- <limit one: bias, small numbers, gaps>\n- <limit two>\n\n## Where TIA fits\n\n<how the twin, runbooks or other TIA work connects to the findings, if it does>\n\n## Title options\n\n1. <option>\n2. <option>\n\n## Open decisions\n\n1. <decision, who decides, by when>\n", "version": "1.0.0", "runtime": true};        // what build.py wrote into the page
 const AI = (h => h && typeof h.assistant === 'string' && /^[A-Za-z][A-Za-z ]{0,30}$/.test(h.assistant) ? h.assistant : 'Claude')(window.__rbHost); // the assistant's name in the page's words: Claude, or what the host gives (ChatGPT, #147)
 /* Format versions (#50): the registry of document kinds, versions and migrations (lib/formats.js, put in by build.py). window.__RB_FORMAT_TEST__ adds test-only migrations. */
@@ -2300,7 +2398,7 @@ const ICON = {
 
 /* ---------- state ---------- */
 let state = {sections: []};
-const ui = {lastPara:null, trayOpen:new Set(), visOpen:new Set(), trayAll:new Set(), tab:howtoFirst() ? 'howto' : 'build', /* How to use opens by itself on a builder's first open (#165) */ types:new Set(), filt:{}, q:'', hideUsed:false, open:null, tq:{}, tf:{}, confirmDel:null, confirmDraft:null, out:'edit', collapsed:new Set(), textOpen:new Set(), folded:new Set(), supOpen:new Set(), detEdit:new Set(), tblEdit:new Set(), lastSec:null, addMsg:null, secMsg:{}, imgSec:null, renaming:false, fw:loadFw(), lib:loadLib(), pw:loadPanel().w, side:'library', sideBack:'library', libSrc:false, scroll:{elements:0, framework:0, detail:0}, cvMsg:'', cvExpand:new Set(), libFold:(() => { try { return new Set(JSON.parse(localStorage.getItem(STORAGE + '-libfold-v1') || '[]').filter(k => typeof k === 'string')); } catch (e) { return new Set(); } })(), dRail:false, review:null, plStep:null, plSel:null, plLink:null, plPick:null, plPickQ:'', plAddEl:false, plConfirm:null, plCheck:null};
+const ui = {lastPara:null, trayOpen:new Set(), visOpen:new Set(), trayAll:new Set(), tab:howtoFirst() ? 'howto' : 'build', /* How to use opens by itself on a builder's first open (#165) */ types:new Set(), filt:{}, q:'', hideUsed:false, open:null, tq:{}, tf:{}, confirmDel:null, confirmDraft:null, out:'edit', collapsed:new Set(), textOpen:new Set(), folded:new Set(), supOpen:new Set(), detEdit:new Set(), tblEdit:new Set(), lastSec:null, addMsg:null, secMsg:{}, imgSec:null, renaming:false, fw:loadFw(), lib:loadLib(), pw:loadPanel().w, side:'library', sideBack:'library', libSrc:false, scroll:{elements:0, framework:0, detail:0}, cvMsg:'', cvExpand:new Set(), libFold:(() => { try { return new Set(JSON.parse(localStorage.getItem(STORAGE + '-libfold-v1') || '[]').filter(k => typeof k === 'string')); } catch (e) { return new Set(); } })(), dRail:false, review:null, doOpen:false, bpOpen:new Set(), expPub:false, plStep:null, plSel:null, plLink:null, plPick:null, plPickQ:'', plAddEl:false, plConfirm:null, plCheck:null};
 const IMAGE_UPLOAD = false; // image upload is switched off for now
 const store = {mode:'pending', canWrite:true, db:null, ref:null, writing:null, pending:false, timer:null, pendingRemote:null, downloads:null, sample:null, assets:null,
   gen:0, switching:false, unsubDraft:null, unsubMeta:null, metaReady:false, idxBusy:0, idxChain:Promise.resolve()};
@@ -3125,7 +3223,7 @@ async function initStore(){
     { const w = drafts.list.find(d => d.id === drafts.wanted); drafts.active = w && !w.archived ? w.id : (drafts.list.find(d => !d.archived) || drafts.list[0]).id; }
     state = loadLocalState(drafts.active); store.recover = readRecover(drafts.active); store.recoverMsg = '';
     canvasState = loadLocalCanvas(drafts.active);
-    fwLoadLocal(); fwChanged(); plLoadLocal(); ceLoadLocal();
+    fwLoadLocal(); fwChanged(); plLoadLocal(); doLoadLocal(); ceLoadLocal();
     render();
   };
   loadLocal();
@@ -3288,6 +3386,7 @@ function guideSelect(s, p){
     ${P.map(x => `<option value="${esc(plFw(x))}" ${p === x ? 'selected' : ''}>${esc(clip(plLabel(x), 80))}</option>`).join('')}</select>`;
 }
 function guideHTML(s){
+  const bp = bpOfSec(s); if (bp) return bpGuideHTML(s, bp); // a section that follows a blueprint section (public #7)
   if (!planNow().sections.length) return '';
   const p = plOfSec(s);
   if (!s.fw) return `<div class="guide-pick edit-only"><span>Follow a section plan</span>${guideSelect(s, null)}</div>`;
@@ -3535,7 +3634,9 @@ const ckStr = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const ckRefs = (v, n) => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x && x.length <= 80))].slice(0, n) : [];
 function ckSide(v){ // a section's before or after: {paras, cards}, or null
   if (!v || typeof v !== 'object') return null;
-  return {paras: Array.isArray(v.paras) ? v.paras.filter(p => typeof p === 'string').slice(0, 80).map(p => p.slice(0, 20000)) : [], cards: ckRefs(v.cards, 200)};
+  const tables = Array.isArray(v.tables) ? v.tables.filter(t => t && typeof t === 'object' && Array.isArray(t.rows)).slice(0, 20)
+    .map(t => ({uid: ckStr(t.uid, 64), rows: t.rows.filter(r => typeof r === 'string').slice(0, 200).map(r => r.slice(0, 4000)), caption: ckStr(t.caption, 300)})) : [];
+  return {paras: Array.isArray(v.paras) ? v.paras.filter(p => typeof p === 'string').slice(0, 80).map(p => p.slice(0, 20000)) : [], cards: ckRefs(v.cards, 200), ...(tables.length ? {tables} : {})};
 }
 function ckClean(id, d){
   if (!SG_ID.test(String(id)) || !d || typeof d !== 'object' || !(d.draft === '' || DRAFT_ID_RE.test(String(d.draft))) || !CK_KINDS.includes(d.kind)) return null; // '': no draft (the plan, cards added to the library)
@@ -3614,7 +3715,9 @@ function snapTake(draftId, name, draftDoc){ // -> the snapshot's id (draft~n), o
   const p = ck.snapQ.then(run, run); ck.snapQ = p.catch(() => null); return p;
 }
 /* A section as the edit record holds it: its paragraphs' text and its cards, in order. */
-const ckSecSide = s => ({paras: s.elements.filter(e => e.kind === 'note').map(e => e.text), cards: s.elements.filter(e => e.kind === 'card').map(e => e.ref)});
+const ckTblRows = md => { const l = String(md || '').trim().split('\n').filter(x => x.trim()).map(x => x.trim()); return tblShape(md).ok ? l.slice(2) : l; }; // a table's rows under the header, as the MCP server's edit record holds them
+const ckSecSide = s => { const t = s.elements.filter(e => e.kind === 'table').map(e => ({uid: e.uid, rows: ckTblRows(e.md).slice(0, 200), caption: e.caption || ''}));
+  return {paras: s.elements.filter(e => e.kind === 'note').map(e => e.text), cards: s.elements.filter(e => e.kind === 'card').map(e => e.ref), ...(t.length ? {tables: t} : {})}; };
 function ckSecDiff(before, after){ // the sections that differ between two copies of a draft
   const B = new Map(before.map(s => [s.id, s])), A = new Map(after.map(s => [s.id, s])), out = [];
   for (const a of after){
@@ -3742,15 +3845,27 @@ function ckCardHTML(id, how){
   return c && !c.gone ? `<button type="button" class="ref t-${esc(c.type)} ck-card ck-c-${how}" data-act="open" data-id="${esc(c.id)}" title="${esc(label + ': ' + c.title)}">${sign}${esc(c.id)}<span class="ck-ct">${esc(clip(c.title, 60))}</span></button>`
     : `<span class="ref-plain ck-card ck-c-${how}" title="${esc(label)}">${sign}${esc(clip(id, 60))}</span>`;
 }
+function ckTablesHTML(bt, at){ // each table that changed: its rows added, removed and changed, as the paragraph diff shows them (public #9)
+  const B = new Map(bt.map(t => [t.uid, t])), out = [];
+  for (const t of at){
+    const o = B.get(t.uid); B.delete(t.uid);
+    if (o && JSON.stringify(o) === JSON.stringify(t)) continue;
+    const rows = ckParasHTML(o ? o.rows : [], t.rows), cap = o && o.caption !== t.caption ? `<p class="ck-p">Caption: ${wordDiffHTML(o.caption, t.caption)}</p>` : '';
+    out.push(`<div class="ck-tbl"><p class="gnote">${o ? 'Table changed' : 'Table added'}${t.caption ? ': ' + esc(clip(t.caption, 80)) : ''}</p>${/ck-(ins|del)/.test(rows) ? rows : ''}${cap}</div>`);
+  }
+  for (const o of B.values()) out.push(`<div class="ck-tbl"><p class="gnote">Table removed${o.caption ? ': ' + esc(clip(o.caption, 80)) : ''}</p>${ckParasHTML(o.rows, [])}</div>`);
+  return out.join('');
+}
 function ckSectionHTML(s){
   const b = s.before || {paras: [], cards: []}, a = s.after || {paras: [], cards: []};
   const tag = !s.before ? '<span class="pill">Section added</span>' : !s.after ? '<span class="pill no">Section removed</span>' : '';
   const bs = new Set(b.cards), as = new Set(a.cards);
   const cards = [...a.cards.filter(c => !bs.has(c)).map(c => ckCardHTML(c, 'add')), ...b.cards.filter(c => !as.has(c)).map(c => ckCardHTML(c, 'del'))].join('');
   const paras = ckParasHTML(b.paras, a.paras), text = /ck-(ins|del)/.test(paras) ? paras : '';
+  const tbls = ckTablesHTML(b.tables || [], a.tables || []);
   const sec = findSec(s.id), title = s.title || (sec && sec.title) || '';
   return `<div class="ck-sec"><div class="ck-sec-h"><span class="cl-who">${/^plan:/.test(s.id) ? 'Plan' : 'Section'}</span><b>${esc(clip(title, 120) || 'Untitled section')}</b>${tag}</div>
-    ${cards ? `<div class="ck-cards">${cards}</div>` : ''}${text}${!cards && !text ? '<p class="gnote">Changed in ways not shown here (card text, details or order).</p>' : ''}</div>`;
+    ${cards ? `<div class="ck-cards">${cards}</div>` : ''}${text}${tbls}${!cards && !text && !tbls ? '<p class="gnote">Changed in ways not shown here (card text, details or order).</p>' : ''}</div>`;
 }
 const ckDraftLabel = e => e.draft ? draftName(e.draft) : e.sections.some(s => /^plan:/.test(s.id)) ? 'Report plan' : 'Library';
 const ckDraftKey = e => e.draft || (e.sections.some(s => /^plan:/.test(s.id)) ? '@plan' : '@library'); // the Draft filter's value ('' is All)
@@ -4255,10 +4370,10 @@ function elementBlocks(it){ // the blocks one draft element adds to the report: 
     ...(q ? [{type: 'quote', text: q, cite: PACK.quoteCite === 'card' && c.citation ? c.citation : '', from}] : [])];
 }
 const EXPORT_APPENDICES = []; // (model) => {id, title, blocks} or null; see the export model above
-function exportModel(){
+function exportModel(opts){ // opts.pub: For publication (public #8): front matter and the publication appendices
   const sections = state.sections.map(sec => ({id: sec.id, title: sec.title.trim() || 'Untitled section', blocks: sec.elements.flatMap(elementBlocks), named: !!sec.title.trim()}))
     .filter(s => s.named || s.blocks.length).map(({named, ...s}) => s);
-  const model = {v: 1, title: PACK.title || '', draft: {id: drafts.active, name: activeName()}, sections, appendices: []};
+  const model = {v: 1, title: PACK.title || '', draft: {id: drafts.active, name: activeName()}, sections, appendices: [], pub: opts && opts.pub ? pubFront() : null};
   for (const f of EXPORT_APPENDICES){ const a = f(model); if (a && a.title) model.appendices.push({id: a.id || '', title: String(a.title), blocks: a.blocks || []}); }
   return model;
 }
@@ -4275,7 +4390,7 @@ function blockMarkdown(b){
   return '';
 }
 function partMarkdown(s){ return [`## ${s.title}`, '', ...s.blocks.map(blockMarkdown).filter(Boolean).flatMap(b => [b, ''])].join('\n'); } // a section or an appendix
-function toMarkdown(model = exportModel()){ return [...model.sections, ...model.appendices].map(partMarkdown).join('\n').trim() + '\n'; }
+function toMarkdown(model = exportModel()){ return (model.pub ? pubMarkdown(model) + '\n' : '') + [...model.sections, ...model.appendices].map(partMarkdown).join('\n').trim() + '\n'; }
 function reportMarkdown(){ return toMarkdown(); } // what Report output shows and the export gives
 /* A supporting card, small and closed: what it is, one line of it, and what you can do with it. "Add to report" puts it into the report. Used beside the section on the Build board and in Report output's margin. */
 function supportBox(it, c){
@@ -5403,7 +5518,8 @@ function openNewPop(btn){
   pop = `<div class="pop" style="left:${Math.max(8, left)}px;top:${top}px" role="menu" aria-label="New draft">
     <p>New draft, named “${esc(nextDraftName())}” (${liveDrafts().length + 1} of ${MAX_DRAFTS})</p>
     <button type="button" role="menuitem" data-act="draft-new-blank">Blank draft</button>
-    <button type="button" role="menuitem" data-act="draft-new-copy">Copy of “${esc(clip(activeName(), 28))}”</button></div>`;
+    <button type="button" role="menuitem" data-act="draft-new-copy">Copy of “${esc(clip(activeName(), 28))}”</button>
+    ${BP.blueprints.length ? `<p class="pop-sub">From a blueprint (CTI Blueprints)</p>${BP.blueprints.map(b => `<button type="button" role="menuitem" data-act="draft-new-bp" data-bp="${esc(b.id)}" title="${esc(b.about)}">${esc(b.name)}</button>`).join('')}` : ''}</div>`;
   renderLayer();
   document.querySelector('.pop button')?.focus();
 }
@@ -5465,9 +5581,9 @@ document.addEventListener('change', e => { const k = e.target.dataset && e.targe
 /* ---------- export ---------- */
 function openExport(checked){ // the pre-export check first, when it finds anything (#46); "Export anyway" comes back here with checked = true
   if (checked !== true && precheck().length){ openPrecheck(); return; }
-  const md = toMarkdown(); const canDl = !!store.downloads;
+  const md = toMarkdown(exportModel({pub: ui.expPub})); const canDl = !!store.downloads;
   modal = `<div class="modal" role="dialog" aria-label="Export draft"><div class="modal-box">
-    <header><h3>Export “${esc(clip(activeName(), 40))}” as Markdown</h3><button class="ibtn" type="button" data-act="modal-close" aria-label="Close">${ICON.x}</button></header>
+    <header><h3>Export “${esc(clip(activeName(), 40))}” as Markdown</h3><span class="seg" role="group" aria-label="Kind of export"><button type="button" data-act="exp-mode" data-v="plain" aria-pressed="${!ui.expPub}" title="The sections and appendices, to paste into another document">Plain</button><button type="button" data-act="exp-mode" data-v="pub" aria-pressed="${ui.expPub}" title="With the title and header block, and the Sources and Evidence appendices, set in the Framework tab under This draft">For publication</button></span><button class="ibtn" type="button" data-act="modal-close" aria-label="Close">${ICON.x}</button></header>
     <textarea id="mdOut" readonly aria-label="Markdown">${esc(md)}</textarea>
     <footer><span id="exportMsg">${state.sections.length ? (state.sections.some(x => x.elements.some(i => i.kind === 'image')) ? 'Images are referenced by their stored id (/_blob/…). The CMS needs the image files uploaded separately.' : '') : 'The draft is empty. Add sections first.'}</span>
     <button class="btn" type="button" data-act="copy-md">Copy</button>${canDl ? '<button class="btn primary" type="button" data-act="dl-md">Download .md</button>' : ''}</footer></div></div>`;
@@ -5580,6 +5696,10 @@ document.addEventListener('click', async e => {
     case 'style-save': saveStyleForm(); break;
     case 'set-theme': if (DESIGN){ host.themeSet = true; document.documentElement.dataset.rbTheme = t.dataset.v === 'light' ? 'light' : 'dark'; openSettings(); document.querySelector(`[data-act="set-theme"][data-v="${document.documentElement.dataset.rbTheme}"]`)?.focus(); } break;
     case 'draft-new-blank': case 'draft-new-copy': pop = null; renderLayer(); createDraft(a === 'draft-new-copy'); break;
+    case 'draft-new-bp': pop = null; renderLayer(); bpNewDraft(t.dataset.bp); break;
+    case 'bp-seed': { const n = bpSeedActive(); toast(n ? `Added ${n} section${n === 1 ? '' : 's'} from the blueprint at the end of the draft.` : 'Every blueprint section is in the draft already.'); render(); break; }
+    case 'bp-unfollow': { e.preventDefault(); const s = findSec(sec); if (s && store.mode !== 'readonly'){ delete s.fw; saveEdit(s); render(); } break; }
+    case 'exp-mode': ui.expPub = t.dataset.v === 'pub'; openExport(true); break;
     case 'recover-new': { const rid = drafts.active, rec = store.recover; if (!rec) break;
       if (liveDrafts().length >= MAX_DRAFTS){ store.recoverMsg = `There are already ${MAX_DRAFTS} drafts: archive or delete one first.`; render(); break; }
       if (await createDraft(false, {sections: rec.sections, name: 'Recovered: ' + draftName(rid)})) clearRecover(rid); else { store.recoverMsg = 'The new draft could not be made just now. Try again.'; render(); }
@@ -5665,7 +5785,7 @@ document.addEventListener('click', async e => {
       break; }
     case 'dl-md': {
       const msg = document.getElementById('exportMsg');
-      try { const saved = store.downloads.save({filename: `${PACK.exportSlug}-${activeName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'draft'}-${new Date().toISOString().slice(0, 10)}.md`, data: toMarkdown()}).then(savedMsg); msg.textContent = await saved; }
+      try { const saved = store.downloads.save({filename: `${PACK.exportSlug}-${activeName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'draft'}-${new Date().toISOString().slice(0, 10)}.md`, data: document.getElementById('mdOut') ? document.getElementById('mdOut').value : toMarkdown()}).then(savedMsg); msg.textContent = await saved; }
       catch (err) { msg.textContent = err && err.code === 'declined' ? 'Download cancelled.' : 'Download is not available here. Use Copy instead.'; }
       break; }
   }
@@ -6878,6 +6998,167 @@ function docSync(kind, path, get, apply, localKey, label){
 const plSync = docSync('plan', 'meta/plan', () => planNow(), d => { const v = plSanitize(d); if (v) plan.doc = v; }, PL_KEY, 'The report plan');
 const flSync = docSync('flow', 'meta/flow', () => flow, d => { flow = flSanitize(d); }, FL_KEY, 'The Flow');
 const DOC_SYNCS = [plSync, flSync];
+/* ---------- Blueprints and per-draft settings (public #7, #8) ----------
+   Blueprints are report templates from CTI Blueprints (MITRE Center for Threat-Informed Defense, Apache-2.0; engine/blueprints/blueprints.json,
+   inlined by build.py): Executive, Campaign, Intrusion analysis, Threat actor profile. Each has its use cases (audience, key decisions,
+   decision-enabling data points), the questions the report must answer (pirs) and its sections with guidance and, for reference sections, a table.
+   A draft can follow one: its sections follow the blueprint's by `fw` = "bp.<blueprint>.<n>" and show the guidance where a Section plan's guide would.
+   The per-draft settings live in one document, meta/draftopts ({v, drafts: {<draft id>: {blueprint, audience, format, pirs, pub}}, updatedAt}):
+   the draft's blueprint, its own audience and format (over the report plan's), the questions ticked as answered, and its publication settings
+   (front matter, appendices) that "For publication" in the export uses. Untrusted like every document: doSanitize keeps only what fits. */
+const BP = (() => { const d = {"about": "Report blueprints from CTI Blueprints by the MITRE Center for Threat-Informed Defense (https://github.com/center-for-threat-informed-defense/cti-blueprints), Copyright 2023 MITRE, Apache License 2.0. Adapted: section guidance from the Word templates' inline notes, lightly edited; use cases, key decisions and decision-enabling data points as given; tables as their column headings. Not endorsed by MITRE.", "source": "https://github.com/center-for-threat-informed-defense/cti-blueprints", "blueprints": [{"id": "executive", "name": "Executive report", "audience": "Strategic (board, executives)", "format": "Short version or blog", "about": "For senior leadership: a change in the cyber landscape, why it matters now, and the decision it supports.", "uses": [{"audience": "Executive", "decisions": "Resource allocation; evaluate options to mitigate risks to the organization.", "data": ["Analysis of change in the cyber landscape that is relevant and impactful to the organization", "Estimate of how the trend may evolve", "Key variables that could have an impact on the trend"]}], "sections": [{"heading": "Executive Summary", "guide": "A brief narrative explaining the significance of the report to senior leadership. Focus on the decision the CTI summary is supporting and the change in circumstances that makes this timely and actionable. It should focus on:\n\n- **Bottom Line Up Front (BLUF):** the single largest takeaway from the CTI analysis.\n- What is the new information.\n- Why it is important for the audience to understand this now.\n- What is the trend and why it is significant for the decision maker.\n\nIt should not summarize the underlying reports used to create the analysis, and should not be longer than 2–3 paragraphs.", "required": true}, {"heading": "Key Points", "guide": "This section should clearly lay out:\n\n- The trend in question.\n- The reason it is important.\n- The key decision, risk or opportunity it presents.", "required": true}, {"heading": "Assessment", "guide": "This section needs to lay out:\n\n- What is the trend that is being assessed?\n- What is the historical baseline?\n- What is the new information that creates a need to understand this now?\n- Why is this relevant to your consumer? (For example: could it undermine existing security controls, or earnings in a region? Does it open a new market?)\n- What does the new normal likely look like if no action is taken?\n- What key variables can impact the trend (both positively and negatively) should they change from current available information?"}, {"heading": "Outlook", "guide": "An analysis of both the impact and the key points of leverage the organization must use to disrupt or take advantage of the trend. Focus on what key variables can impact the trend (both positively and negatively) should they change from current available information, and which of those variables are within the constituent's control."}, {"heading": "Key Intelligence Gaps", "guide": "Brief bullet summary of additional information the CTI team is seeking to further evaluate risk. Call out explicit gaps in understanding and what will change assessment because you don't have information yet."}, {"heading": "Probability Matrix", "guide": "We recommend that analysts properly express and explain uncertainties associated with major analytic judgments.", "table": "| Almost no chance | Very unlikely | Unlikely | Roughly even chance | Likely | Very likely | Almost certain(ly) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 01–05% | 05–20% | 20–45% | 45–55% | 55–80% | 80–95% | 95–99% |", "reference": true}, {"heading": "Intelligence Requirements", "guide": "Brief citation of CTI requirement(s) addressed by this report.", "reference": true}, {"heading": "Feedback", "guide": "Provide a point of contact (e.g., an email address) for customer feedback on the published CTI report, such as whether the report addressed the customers' Intelligence Requirements, how the report could be more actionable, additional Intelligence Requirement questions to answer, etc.", "reference": true}], "pirs": ["Analysis of change in the cyber landscape that is relevant and impactful to the organization", "Estimate of how the trend may evolve", "Key variables that could have an impact on the trend"]}, {"id": "campaign", "name": "Campaign report", "audience": "Tactical (SOC, detection engineers)", "format": "Long report", "about": "For the SOC, threat hunters and red or purple teams: one campaign, its TTPs, indicators and detections.", "uses": [{"audience": "SOC", "decisions": "Determine threat relevance, prioritization, and triaging; identify TTPs that may require new or updated detections.", "data": ["Context and relevance of the threat to the organization", "Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Newly observed TTPs"]}, {"audience": "Threat Hunt", "decisions": "Conduct tailored, specific searches in the network for the reported malicious behavior.", "data": ["Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Observed TTPs", "Difference from existing TTPs: net new capabilities, slight modifications, etc."]}, {"audience": "Red/Purple Team", "decisions": "Conduct updated, threat-informed adversary emulation to better assess an organization's defensive posture against the reported malicious activity.", "data": ["Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Observed TTPs"]}], "sections": [{"heading": "Executive Summary", "guide": "A brief narrative explaining the significance of the report. Focus on the decision the CTI summary is supporting and the change in circumstances that makes this timely and actionable. It should focus on:\n\n- The single largest takeaway from the CTI analysis.\n- What is the new information?\n- Why is it important for the audience to understand?\n\nThis section should not summarize the underlying reports used to create the analysis. It should convey the most important analysis to the reader, so that they can skip the rest of the report and still be able to take an informed action.", "required": true}, {"heading": "Key Points", "guide": "These bullets should summarize:\n\n- Who is the report about?\n- What did they do?\n- How did they do it?\n- Why does it matter to the audience of the CTI analysis?", "required": true}, {"heading": "Assessment", "guide": "This section should contain:\n\n- **Key Judgement:** This activity, threat actor or malware demonstrates X that has the potential to impact Y.\n- **Change Analysis:** Threat actor has a new tool or TTP that creates capability Y, leverages vulnerability X, etc.\n- **Relation to Your Organization:** This threat actor historically targets our sector; we have previous detections of malware associated with this threat actor; the malware leverages vulnerabilities in our software stack, etc."}, {"heading": "Key Intelligence Gaps", "guide": "Brief bullet summary of additional information the CTI team is seeking to further evaluate risk. Call out explicit gaps in understanding and what will change assessment because you don't have information yet."}, {"heading": "MITRE ATT&CK Table", "guide": "The MITRE ATT&CK tactics and techniques/sub-techniques from the campaign. The procedure column details a particular instance of how a technique/sub-technique has been used. The D3FEND column includes the corresponding MITRE D3FEND countermeasure technique, if available.", "table": "| Attribution | Tactics | Techniques | Sub Technique | Procedure | D3FEND | Deployed Control |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Timeline of Activity", "guide": "When and where the campaign's activity was seen.", "table": "| Attribution | Start Date | End Date | Location | Sector | Activity |\n| --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Malware", "guide": "This table should detail the malware and tools associated with the campaign. The \"Associated Files Hash\" column can include any files related to the tool or malware, e.g., downloader for a memory dropper. The \"Brief Description\" column should provide a short description for context, as well as where the activity falls in the intrusion chain. The first and last reported fields are intended to memorialize the longevity of a particular tool or malware.", "table": "| Attribution | Malicious Tool Name | Hash Type | File Hash | Associated Files Hash | Brief Description | Malware Analysis Report | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Network", "guide": "This table should detail the network indicators associated with the campaign, e.g., domains and IP addresses. The \"Intrusion Phase\" column includes Initial Access, Command and Control, and Exfiltration. The first and last reported fields are intended to memorialize the longevity of a particular network artifact, providing additional insight into trends in malicious behavior. Write every indicator defanged.", "table": "| Attribution | Network Artifact | Details | Intrusion Phase | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "System Artifacts", "guide": "This table should detail any unique artifacts associated with the campaign that could be observed on a host, e.g., processes, DLLs, registry keys. The first and last reported fields are intended to memorialize the longevity of a particular system artifact, providing additional insight into trends in malicious behavior.", "table": "| Attribution | Host Artifact | Type | Details | Tactic | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Common Vulnerabilities and Exposures (CVEs)", "guide": "CVEs associated with the campaign. The date reported field is designed to capture the date when the CVE became public knowledge. To adequately fill out this table, it may require information from other internal teams.", "table": "| Attribution | CVE Number | CVSS Score | Patch Available (Y/N) | Other Remediation | Date Reported | Patch Applied (Y/N/UNK/NA) |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Signatures", "guide": "This section should include detections (e.g., YARA signatures) that correspond to the malware or malicious activity associated with the campaign.", "reference": true}, {"heading": "Attack Flow and Navigator heat maps", "guide": "Attach an Attack Flow and/or ATT&CK Navigator heat maps, if applicable.", "reference": true}, {"heading": "Probability Matrix", "guide": "We recommend that analysts properly express and explain uncertainties associated with major analytic judgments.", "table": "| Almost no chance | Very unlikely | Unlikely | Roughly even chance | Likely | Very likely | Almost certain(ly) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 01–05% | 05–20% | 20–45% | 45–55% | 55–80% | 80–95% | 95–99% |", "reference": true}, {"heading": "Intelligence Requirements", "guide": "Brief citation of CTI requirement(s) addressed by this report.", "reference": true}, {"heading": "Feedback", "guide": "Provide a point of contact (e.g., an email address) for customer feedback on the published CTI report, such as whether the report addressed the customers' Intelligence Requirements, how the report could be more actionable, additional Intelligence Requirement questions to answer, etc.", "reference": true}], "pirs": ["Context and relevance of the threat to the organization", "Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Newly observed TTPs", "Observed TTPs", "Difference from existing TTPs: net new capabilities, slight modifications, etc."]}, {"id": "intrusion", "name": "Intrusion analysis report", "audience": "Tactical (SOC, detection engineers)", "format": "Long report", "about": "For the SOC, incident response and hunt during an intrusion: what else is likely in the network, and how to contain it.", "uses": [{"audience": "SOC, IR, Hunt", "decisions": "Look for additional adversary behavior beyond the initial alert; stop the adversary from reaching their goals and contain the threats.", "data": ["Intelligence assessment of potential intrusion scenarios", "Set of techniques used in past adversary behavior"]}], "sections": [{"heading": "Executive Summary", "guide": "A brief narrative explaining the significance of the report. Focus on the decision the CTI summary is supporting and the change in circumstances that makes this timely and actionable. It should focus on:\n\n- BLUF (Bottom Line Up Front) as the single largest takeaway from the CTI analysis.\n- What is the new information?\n- Why is it important for the audience to understand this now?\n\nThis section should not summarize the underlying reports used to create the analysis. It should convey the most important analysis to the reader, so that they can skip the rest of the report and still be able to take an informed action. For this report, try to keep it to a paragraph.", "required": true}, {"heading": "Key Points", "guide": "These bullets should summarize:\n\n- What data anchors the analysis?\n- Where the data falls in the intrusion chain.\n- Threat actors associated with the data.\n- Malicious activity generally observed before and after the known activity.", "required": true}, {"heading": "Indicator Analysis", "guide": "This section should provide:\n\n- An assessment of what other TTPs are likely to be in the network, based on the initial information provided by the SOC or IR team. Include corresponding detections in the Signatures section, if applicable.\n- Once possible, attribution to a threat actor with a level of confidence. An Attack Flow for that threat actor, if currently available; if not, a description of end-goal TTPs is most important to aid initial containment. Only create a full Attack Flow once the IR has moved into eradication and remediation.\n- If several threat actors could be responsible, the above for each, ordered by confidence in attribution and then by potential harm, with key hunt recommendations for each."}, {"heading": "TTPs likely to be in the network", "guide": "The MITRE ATT&CK tactics and techniques/sub-techniques not yet observed but likely to be in the network. The procedure column details a particular instance of how a technique/sub-technique has been used; the D3FEND column the corresponding countermeasure, if available.", "table": "| Attribution | Tactics | Techniques | Sub Technique | Procedure | D3FEND | Deployed Control |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "TTPs observed in the intrusion", "guide": "The MITRE ATT&CK tactics, techniques/sub-techniques and procedures observed during the intrusion, based on data provided by the SOC or IR team, with the corresponding D3FEND countermeasure if available.", "table": "| Attribution | Tactics | Techniques | Sub Technique | Procedure | D3FEND | Deployed Control |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Malware", "guide": "This table should detail the malware and tools associated with the campaign. The \"Associated Files Hash\" column can include any files related to the tool or malware, e.g., downloader for a memory dropper. The \"Brief Description\" column should provide a short description for context, as well as where the activity falls in the intrusion chain. The first and last reported fields are intended to memorialize the longevity of a particular tool or malware.", "table": "| Attribution | Malicious Tool Name | Hash Type | File Hash | Associated Files Hash | Brief Description | Malware Analysis Report | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Network", "guide": "This table should detail the network indicators associated with the campaign, e.g., domains and IP addresses. The \"Intrusion Phase\" column includes Initial Access, Command and Control, and Exfiltration. The first and last reported fields are intended to memorialize the longevity of a particular network artifact, providing additional insight into trends in malicious behavior. Write every indicator defanged.", "table": "| Attribution | Network Artifact | Details | Intrusion Phase | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "System Artifacts", "guide": "This table should detail any unique artifacts associated with the campaign that could be observed on a host, e.g., processes, DLLs, registry keys. The first and last reported fields are intended to memorialize the longevity of a particular system artifact, providing additional insight into trends in malicious behavior.", "table": "| Attribution | Host Artifact | Type | Details | Tactic | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Common Vulnerabilities and Exposures (CVEs)", "guide": "CVEs associated with the campaign. The date reported field is designed to capture the date when the CVE became public knowledge. To adequately fill out this table, it may require information from other internal teams.", "table": "| Attribution | CVE Number | CVSS Score | Patch Available (Y/N) | Other Remediation | Date Reported | Patch Applied (Y/N/UNK/NA) |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Signatures", "guide": "This section should include detections (e.g., YARA signatures) that correspond to the malware or malicious activity associated with the campaign.", "reference": true}, {"heading": "Attack Flow and Navigator heat maps", "guide": "Attach an Attack Flow and/or ATT&CK Navigator heat maps, if applicable.", "reference": true}, {"heading": "Probability Matrix", "guide": "We recommend that analysts properly express and explain uncertainties associated with major analytic judgments.", "table": "| Almost no chance | Very unlikely | Unlikely | Roughly even chance | Likely | Very likely | Almost certain(ly) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 01–05% | 05–20% | 20–45% | 45–55% | 55–80% | 80–95% | 95–99% |", "reference": true}, {"heading": "Intelligence Requirements", "guide": "Brief citation of CTI requirement(s) addressed by this report.", "reference": true}, {"heading": "Feedback", "guide": "Provide a point of contact (e.g., an email address) for customer feedback on the published CTI report, such as whether the report addressed the customers' Intelligence Requirements, how the report could be more actionable, additional Intelligence Requirement questions to answer, etc.", "reference": true}], "pirs": ["Intelligence assessment of potential intrusion scenarios", "Set of techniques used in past adversary behavior"]}, {"id": "threat-actor", "name": "Threat actor profile", "audience": "Tactical (SOC, detection engineers)", "format": "Long report", "about": "For the SOC, threat hunters and red or purple teams: who the actor is, how they operate, who they target, and what to look for.", "uses": [{"audience": "SOC", "decisions": "Determine alert prioritization and triaging; identify TTPs that may require new or updated detections.", "data": ["Context and relevance of the threat to the organization", "Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Newly observed TTPs"]}, {"audience": "Threat Hunt", "decisions": "Conduct tailored, specific searches in the network for the reported malicious behavior.", "data": ["Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Observed TTPs", "Difference from existing TTPs: net new capabilities, slight modifications, etc."]}, {"audience": "Red/Purple Team", "decisions": "Conduct updated, threat-informed adversary emulation to better assess an organization's defensive posture against the reported malicious activity.", "data": ["Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Observed TTPs"]}], "sections": [{"heading": "Executive Summary", "guide": "A brief narrative explaining the significance of the report. Focus on the decision the CTI summary is supporting and the change in circumstances that makes this timely and actionable. It should focus on:\n\n- The single largest takeaway from the CTI analysis.\n- Why is it important for the audience to understand?\n- How does this fit into the larger risk landscape?\n\nThis section should not summarize the underlying reports used to create the analysis. It should convey the most important analysis to the reader, so that they can skip the rest of the report and still be able to take an informed action.", "required": true}, {"heading": "Key Points", "guide": "These bullets should summarize:\n\n- Who is the report about?\n- What did they do?\n- How did they do it?\n- Why does it matter to the audience of the CTI analysis?", "required": true}, {"heading": "Assessment", "guide": "This section should contain:\n\n- **Key Judgement:** This threat actor demonstrates X that has the potential to impact Y.\n- **Change Analysis:** Threat actor has a new tool or TTP that creates capability Y, leverages vulnerability X, etc.\n- **Relation to Your Organization:** This threat actor historically targets our sector; we have previous detections of malware associated with this threat actor; the malware leverages vulnerabilities in our software stack, etc."}, {"heading": "Threat Actor Summary", "guide": "The key differentiating features of the intrusion set. Start with an overarching summary: this intrusion set, associated with country Y, organization X, mainly targets sectors 1, 2, 3 and countries A, B, C, and has been openly tracked since a given date. Then:\n\n- **Tactics, techniques and procedures:** the types of tools and TTPs they leverage; a description of how they operate, not an exhaustive list of tool names.\n- **Infrastructure:** the types of infrastructure used for command and control, initial intrusion and exfiltration.\n- **Victims:** the countries and industries targeted, and any pattern shift over time.\n- **Attribution:** the known facts that could support attribution to a particular country or organization. Attribution is often subjective; each organization sets its own threshold."}, {"heading": "Timeline of Activity", "guide": "When and where the actor's activity was seen.", "table": "| Attribution | Start Date | End Date | Location | Sector | Activity |\n| --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Key Intelligence Gaps", "guide": "Brief bullet summary of additional information the CTI team is seeking to further evaluate risk. Call out explicit gaps in understanding and what will change assessment because you don't have information yet."}, {"heading": "MITRE ATT&CK Table", "guide": "The MITRE ATT&CK tactics and techniques/sub-techniques the actor uses. The procedure column details a particular instance of how a technique/sub-technique has been used. The D3FEND column includes the corresponding MITRE D3FEND countermeasure technique, if available.", "table": "| Attribution | Tactics | Techniques | Sub Technique | Procedure | D3FEND | Deployed Control |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Victims", "guide": "Known victims of this threat actor, including sector and geographic location.", "table": "| Name | Date Reported | Sector | City/State/Province | Country/Region |\n| --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Malware", "guide": "This table should detail the malware and tools associated with the campaign. The \"Associated Files Hash\" column can include any files related to the tool or malware, e.g., downloader for a memory dropper. The \"Brief Description\" column should provide a short description for context, as well as where the activity falls in the intrusion chain. The first and last reported fields are intended to memorialize the longevity of a particular tool or malware.", "table": "| Attribution | Malicious Tool Name | Hash Type | File Hash | Associated Files Hash | Brief Description | Malware Analysis Report | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Network", "guide": "This table should detail the network indicators associated with the campaign, e.g., domains and IP addresses. The \"Intrusion Phase\" column includes Initial Access, Command and Control, and Exfiltration. The first and last reported fields are intended to memorialize the longevity of a particular network artifact, providing additional insight into trends in malicious behavior. Write every indicator defanged.", "table": "| Attribution | Network Artifact | Details | Intrusion Phase | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "System Artifacts", "guide": "This table should detail any unique artifacts associated with the campaign that could be observed on a host, e.g., processes, DLLs, registry keys. The first and last reported fields are intended to memorialize the longevity of a particular system artifact, providing additional insight into trends in malicious behavior.", "table": "| Attribution | Host Artifact | Type | Details | Tactic | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Common Vulnerabilities and Exposures (CVEs)", "guide": "CVEs associated with the campaign. The date reported field is designed to capture the date when the CVE became public knowledge. To adequately fill out this table, it may require information from other internal teams.", "table": "| Attribution | CVE Number | CVSS Score | Patch Available (Y/N) | Other Remediation | Date Reported | Patch Applied (Y/N/UNK/NA) |\n| --- | --- | --- | --- | --- | --- | --- |", "reference": true}, {"heading": "Signatures", "guide": "This section should include detections (e.g., YARA signatures) that correspond to the malware or malicious activity associated with the campaign.", "reference": true}, {"heading": "Attack Flow and Navigator heat maps", "guide": "Attach an Attack Flow and/or ATT&CK Navigator heat maps, if applicable.", "reference": true}, {"heading": "Probability Matrix", "guide": "We recommend that analysts properly express and explain uncertainties associated with major analytic judgments.", "table": "| Almost no chance | Very unlikely | Unlikely | Roughly even chance | Likely | Very likely | Almost certain(ly) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 01–05% | 05–20% | 20–45% | 45–55% | 55–80% | 80–95% | 95–99% |", "reference": true}, {"heading": "Intelligence Requirements", "guide": "Brief citation of CTI requirement(s) addressed by this report.", "reference": true}, {"heading": "Feedback", "guide": "Provide a point of contact (e.g., an email address) for customer feedback on the published CTI report, such as whether the report addressed the customers' Intelligence Requirements, how the report could be more actionable, additional Intelligence Requirement questions to answer, etc.", "reference": true}], "pirs": ["Context and relevance of the threat to the organization", "Adversary behavior and potential goals", "IOC enrichment", "Associated malware and tools", "Newly observed TTPs", "Observed TTPs", "Difference from existing TTPs: net new capabilities, slight modifications, etc."]}]}; return d && Array.isArray(d.blueprints) ? d : {blueprints: [], about: '', source: ''}; })();
+const bpGet = id => BP.blueprints.find(b => b.id === id) || null;
+const bpKey = (b, i) => `bp.${b.id}.${i + 1}`;
+const bpOfSec = s => { const m = s && s.fw && /^bp\.([\w-]{1,40})\.(\d{1,3})$/.exec(s.fw); const b = m && bpGet(m[1]), x = b && b.sections[+m[2] - 1]; return x ? {b, x, i: +m[2] - 1} : null; };
+const DO_KEY = STORAGE + '-draftopts-v1', DO_STATUS = ['Draft', 'Final'], DO_T = 300;
+let dopts = {drafts: {}};
+function doSanitize(raw){
+  const out = {drafts: {}}, src = raw && typeof raw === 'object' && raw.drafts && typeof raw.drafts === 'object' && !Array.isArray(raw.drafts) ? raw.drafts : {};
+  const str = (v, n) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n || DO_T) : '';
+  for (const [id, d] of Object.entries(src).slice(0, MAX_DRAFTS * 4)){
+    if (!DRAFT_ID_RE.test(id) || !d || typeof d !== 'object') continue;
+    const o = {};
+    if (typeof d.blueprint === 'string' && bpGet(d.blueprint)) o.blueprint = d.blueprint;
+    for (const k of ['audience', 'format']) if (str(d[k])) o[k] = str(d[k]);
+    if (Array.isArray(d.pirs)) { const p = [...new Set(d.pirs.filter(i => Number.isInteger(i) && i >= 0 && i < 60))]; if (p.length) o.pirs = p; }
+    if (d.pub && typeof d.pub === 'object'){
+      const p = d.pub, q = {};
+      if (DO_STATUS.includes(p.status)) q.status = p.status;
+      for (const k of ['marking', 'credit', 'suffix']) if (str(p[k])) q[k] = str(p[k]);
+      if (typeof p.asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.asOf)) q.asOf = p.asOf;
+      for (const k of ['sources', 'evidence']) if (typeof p[k] === 'boolean') q[k] = p[k];
+      if (Object.keys(q).length) o.pub = q;
+    }
+    if (Object.keys(o).length) out.drafts[id] = o;
+  }
+  if (raw && typeof raw.updatedAt === 'string') out.updatedAt = raw.updatedAt.slice(0, 40);
+  return out;
+}
+const doSync = docSync('draftopts', 'meta/draftopts', () => dopts, d => { dopts = doSanitize(d); }, DO_KEY, 'The draft settings');
+DOC_SYNCS.push(doSync);
+function doLoadLocal(){ try { const v = JSON.parse(localStorage.getItem(DO_KEY) || 'null'); if (v) dopts = doSanitize(v); } catch (e) {} }
+const doFor = (id = drafts.active) => dopts.drafts[id] || {};
+function doSet(patch, id = drafts.active){
+  if (store.mode === 'readonly' || doSync.newer) return;
+  const now = {...doFor(id), ...patch};
+  for (const k of Object.keys(now)) if (now[k] === '' || now[k] == null || (Array.isArray(now[k]) && !now[k].length)) delete now[k];
+  dopts = doSanitize({drafts: {...dopts.drafts, [id]: now}}); dopts.updatedAt = plNow(); doSync.schedule();
+}
+const draftAudience = () => doFor().audience || planNow().why.audience || '';
+const draftFormat = () => doFor().format || planNow().why.format || '';
+const pubOpts = () => ({status: 'Draft', marking: '', asOf: '', credit: '', suffix: '', sources: true, evidence: true, ...(doFor().pub || {})}); // the Evidence appendix is on unless the draft turns it off
+
+/* the sections a blueprint adds to a list of sections: one per blueprint section no section there follows yet, with its table */
+function bpSections(b, have = []){
+  const out = [];
+  b.sections.forEach((x, i) => {
+    if (have.some(s => s.fw === bpKey(b, i))) return;
+    const t = x.table && tblShape(x.table).ok ? [{uid: uid(), kind: 'table', ...tblFields({md: x.table})}] : [];
+    out.push({id: uid(), title: x.heading, fw: bpKey(b, i), elements: t});
+  });
+  return out;
+}
+function bpSeedActive(){ // adds the active draft's blueprint sections it lacks, at the end; returns how many
+  const b = bpGet(doFor().blueprint); if (!b || store.mode === 'readonly') return 0;
+  const add = bpSections(b, [...state.sections, ...canvasState.sections]);
+  if (add.length){ state.sections.push(...add); scheduleSave(); }
+  return add.length;
+}
+async function bpNewDraft(id){ // New draft, From a blueprint: a draft with the blueprint's sections, set to follow it
+  const b = bpGet(id); if (!b) return;
+  if (await createDraft(false, {name: nextDraftName(), sections: bpSections(b)})){ doSet({blueprint: b.id, audience: b.audience, format: b.format}); render(); toast(`${activeName()} follows the ${b.name} blueprint: its sections are in the draft, with guidance on each.`); }
+}
+/* a section that follows a blueprint section: the guidance, where a Section plan's guide would be (folds; never in the export) */
+function bpGuideHTML(s, {b, x}){
+  return `<details class="guide bp-guide" data-guide="${esc(s.id)}"${ui.bpOpen.has(s.id) ? ' open' : ''}><summary class="guide-head"><span class="det-label">Blueprint</span><span class="bp-name">${esc(b.name)}: ${esc(x.heading)}</span>${x.required ? '<span class="cov-pill" title="The blueprint marks this section as required">Required</span>' : ''}<span class="sp"></span><button class="btn sm ghost edit-only" type="button" data-act="bp-unfollow" data-sec="${esc(s.id)}" title="Stop showing this blueprint guidance on the section">Stop following</button></summary>
+    <div class="gstep-body">${mdFull(x.guide)}</div><p class="gnote">From CTI Blueprints (MITRE Center for Threat-Informed Defense). Guidance only: it is never in the report.</p></details>`;
+}
+/* the Framework tab's "This draft" panel: blueprint, audience and format, the questions to answer, and the publication settings */
+function doPanelHTML(ro){
+  const o = doFor(), b = bpGet(o.blueprint), p = pubOpts(), dis = ro ? ' disabled' : '', rdo = ro ? ' readonly' : '';
+  const pirs = b ? b.pirs : [], done = new Set(o.pirs || []), nDone = pirs.filter((_, i) => done.has(i)).length;
+  const missing = b ? bpSections(b, [...state.sections, ...canvasState.sections]).length : 0;
+  const sum = [b ? `Blueprint: ${b.name}` : 'No blueprint', draftAudience() ? `for ${draftAudience()}` : '', b && pirs.length ? `${nDone} of ${pirs.length} questions answered` : ''].filter(Boolean).join(' · ');
+  const auds = [...new Set([...PL_AUDIENCE, ...BP.blueprints.flatMap(x => x.uses.map(u => u.audience))])];
+  return `<details class="do-panel"${ui.doOpen ? ' open' : ''}><summary><span class="det-label">This draft</span> <b>${esc(clip(activeName(), 40))}</b> <span class="gnote">${esc(sum)}</span></summary>
+  <div class="do-body">
+    <div class="do-col"><h4>Blueprint</h4>
+      <div class="do-field"><label for="do-bp">Report blueprint<small>A report shape for one kind of reader, with guidance on each section.</small></label>
+        <select id="do-bp" data-do="blueprint"${dis}><option value="">None</option>${BP.blueprints.map(x => `<option value="${esc(x.id)}" ${b === x ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      ${b ? `<p class="gnote">${esc(b.about)}</p><ul class="do-uses">${b.uses.map(u => `<li><b>${esc(u.audience)}</b>: ${esc(u.decisions)}</li>`).join('')}</ul>
+        ${missing && !ro ? `<button class="btn sm" type="button" data-act="bp-seed">${ICON.plus}Add the blueprint's ${missing} section${missing === 1 ? '' : 's'} to the draft</button>` : '<p class="gnote">Every blueprint section has a section in the draft.</p>'}` : ''}
+      <p class="gnote do-credit">Blueprints from <a href="${esc(BP.source)}" target="_blank" rel="noopener">CTI Blueprints</a>, MITRE Center for Threat-Informed Defense (Apache-2.0).</p>
+      <div class="do-field"><label for="do-aud">Audience for this draft<small>Leave empty to use the report plan's${planNow().why.audience ? ` (${esc(clip(planNow().why.audience, 60))})` : ''}.</small></label>
+        <input id="do-aud" data-do="audience" list="do-l-aud" value="${esc(o.audience || '')}"${rdo}><datalist id="do-l-aud">${auds.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
+      <div class="do-field"><label for="do-fmt">Format for this draft</label>
+        <select id="do-fmt" data-do="format"${dis}><option value="">The report plan's${planNow().why.format ? ` (${esc(planNow().why.format)})` : ''}</option>${PL_FORMATS.map(f => `<option ${o.format === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
+    </div>
+    <div class="do-col"><h4>Questions this draft must answer${pirs.length ? ` <small>${nDone} of ${pirs.length}</small>` : ''}</h4>
+      ${pirs.length ? `<ul class="do-pirs">${pirs.map((q, i) => `<li><label><input type="checkbox" data-do-pir="${i}" ${done.has(i) ? 'checked' : ''}${dis}> ${esc(q)}</label></li>`).join('')}</ul><p class="gnote">The blueprint's decision-enabling data points. Tick one when the draft answers it.</p>` : '<p class="gnote">Pick a blueprint to see the questions its readers need answered.</p>'}
+    </div>
+    <div class="do-col"><h4>For publication</h4><p class="gnote">Used by Export, For publication: a title and header block at the top, and appendices at the end.</p>
+      <div class="do-field"><label for="do-st">Status</label><select id="do-st" data-do-pub="status"${dis}>${DO_STATUS.map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="do-field"><label for="do-mk">Handling mark<small>For example TLP:CLEAR.</small></label><input id="do-mk" data-do-pub="marking" value="${esc(p.marking)}" placeholder="${esc(styleNow().mark || '')}"${rdo}></div>
+      <div class="do-field"><label for="do-as">Information current as of</label><input id="do-as" type="date" data-do-pub="asOf" value="${esc(p.asOf)}"${rdo}></div>
+      <div class="do-field"><label for="do-cr">Credit line<small>Optional, for example who wrote it or how it was made.</small></label><input id="do-cr" data-do-pub="credit" value="${esc(p.credit)}"${rdo}></div>
+      <div class="do-field"><label for="do-sx">Title suffix<small>Added after the report title, for example "Executive summary".</small></label><input id="do-sx" data-do-pub="suffix" value="${esc(p.suffix)}"${rdo}></div>
+      <label class="do-check"><input type="checkbox" data-do-pub="evidence" ${p.evidence ? 'checked' : ''}${dis}> Evidence appendix: each card the draft cites, with its source</label>
+      <label class="do-check"><input type="checkbox" data-do-pub="sources" ${p.sources ? 'checked' : ''}${dis}> Sources from the cards, when the report has no Sources register</label>
+    </div>
+  </div></details>`;
+}
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset || {};
+  if (d.do){ const v = t.value.trim();
+    if (d.do === 'blueprint'){ const b = bpGet(v); doSet(b ? {blueprint: b.id, pirs: [], ...(doFor().audience ? {} : {audience: b.audience}), ...(doFor().format ? {} : {format: b.format})} : {blueprint: '', pirs: []}); ui.doOpen = true; render(); }
+    else { doSet({[d.do]: v}); render(); }
+    return; }
+  if (d.doPir){ const i = +d.doPir, s = new Set(doFor().pirs || []); t.checked ? s.add(i) : s.delete(i); doSet({pirs: [...s].sort((a, b) => a - b)}); plPaintDo(); return; }
+  if (d.doPub){ const k = d.doPub, v = t.type === 'checkbox' ? t.checked : t.value.trim(); doSet({pub: {...(doFor().pub || {}), [k]: v}}); if (t.type !== 'checkbox' && !v){ const q = {...(doFor().pub || {})}; delete q[k]; doSet({pub: q}); } plPaintDo(); }
+});
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('do-panel')) ui.doOpen = e.target.open; else if (e.target.classList && e.target.classList.contains('bp-guide')) e.target.open ? ui.bpOpen.add(e.target.dataset.guide) : ui.bpOpen.delete(e.target.dataset.guide); }, true);
+function plPaintDo(){ const n = document.querySelector('.do-panel summary .gnote'); if (n){ const o = doFor(), b = bpGet(o.blueprint), done = new Set(o.pirs || []); n.textContent = [b ? `Blueprint: ${b.name}` : 'No blueprint', draftAudience() ? `for ${draftAudience()}` : '', b && b.pirs.length ? `${b.pirs.filter((_, i) => done.has(i)).length} of ${b.pirs.length} questions answered` : ''].filter(Boolean).join(' · '); } }
+
+/* ---------- Export, For publication (public #8): the same export model, with front matter and two more appendices ----------
+   model.pub = {title, lines: [[label, value]], credit}: "# <title>", then one line per header field, then the credit line, above the sections.
+   Appendices (only for publication): Sources built from the cards when the report has no Sources register (no References appendix), and the
+   Evidence appendix (on unless the draft turns it off): every card the draft cites, in order of first use, with its title, source and location. */
+function pubFront(){
+  const p = pubOpts(), base = (PACK.title || activeName()).trim(), title = p.suffix ? `${base}: ${p.suffix}` : base;
+  const asOf = p.asOf ? fmtDate(p.asOf + 'T12:00:00', {year: 'numeric', month: 'long', day: 'numeric'}) : '';
+  const lines = [['Status', p.status], ['Handling', p.marking || styleNow().mark || ''], ['Audience', draftAudience()], ['Information current as of', asOf]].filter(x => x[1]);
+  return {title, lines, credit: p.credit};
+}
+function pubCardIds(model){ // every card the exported draft cites, in order of first use: cards in the report, a paragraph's uses, a card id in the text
+  const ids = [];
+  const add = id => { if (id && CARDS.has(id) && !CARDS.get(id).gone && !ids.includes(id)) ids.push(id); };
+  for (const sec of model.sections) for (const b of sec.blocks){
+    if (b.type === 'heading' && b.from && b.from.ref) add(b.from.ref);
+    if (b.from && b.from.kind === 'note'){ const f = findElement(b.from.uid); for (const u of (f && f.element.uses) || []) add(u); }
+    for (const x of citeScan(blockText(b))) if (x.kind === 'cardid') add(x.id);
+  }
+  return ids;
+}
+const pubOne = v => String(v || '').replace(/\s+/g, ' ').trim();
+EXPORT_APPENDICES.push(model => { // Sources from the cards: a report with no Sources register still lists what it rests on
+  if (!model.pub || !pubOpts().sources || model.appendices.some(a => a.id === 'references')) return null;
+  const seen = new Map();
+  for (const id of pubCardIds(model)){
+    const c = CARDS.get(id), keys = srcsOfCard(c).map(s => s.key), link = Array.isArray(c.links) && c.links[0] && /^https?:\/\//i.test(c.links[0].url) ? c.links[0].url : '';
+    for (const k of keys.length ? keys : (pubOne(c.source) ? [pubOne(c.source)] : [])) if (!seen.has(k)) seen.set(k, {src: pubOne(c.source), link});
+  }
+  if (!seen.size) return null;
+  const list = [...seen].map(([k, v]) => `- ${v.src && v.src !== k ? `**${k}**: ${v.src}.` : `**${k}**.`}${v.link ? ' ' + v.link : ''}`);
+  const asOf = pubFront().lines.find(x => x[0] === 'Information current as of');
+  return {id: 'sources', title: 'Sources', blocks: [{type: 'markdown', md: list.join('\n') + (asOf ? `\n\nSources as accessed on or before ${asOf[1]}.` : '')}]};
+});
+EXPORT_APPENDICES.push(model => { // the Evidence appendix: what each card id in the draft stands for
+  if (!model.pub || !pubOpts().evidence) return null;
+  const ids = pubCardIds(model); if (!ids.length) return null;
+  return {id: 'evidence', title: 'Evidence', blocks: [{type: 'markdown', md: ids.map(id => { const c = CARDS.get(id), src = [pubOne(c.source), pubOne(c.loc)].filter(Boolean).join(', ') || pubOne(c.citation);
+    return `- **${id}**: ${pubOne(c.title)}. ${src ? src + '.' : 'Analyst note.'}`; }).join('\n')}]};
+});
+function pubMarkdown(model){ return [`# ${model.pub.title}`, '', ...model.pub.lines.flatMap(([k, v]) => [`**${k}:** ${v}`, '']), ...(model.pub.credit ? [`*${model.pub.credit}*`, ''] : [])].join('\n') + '\n'; }
 /* ---------- Edit this element (#96, #97): every field of a card, its title included ----------
    A runtime builder writes the card's own document (cards/<id>). A built pack's cards come from the report's files, which the builder never writes,
    so an edit there is kept beside the baked card in this builder's store (meta/cardedits, one document for the pack) and laid over it on load. */
@@ -7271,7 +7552,7 @@ function precheckHTML(rows){
     : '<p class="pc-none">No citation problems found.</p>';
   return `<div class="modal" role="dialog" aria-label="Check citations"><div class="modal-box pc-box">
     <header><h3>Check citations: ${rows.length ? `${rows.length} to look at` : 'all clear'}</h3><button class="ibtn" type="button" data-act="modal-close" aria-label="Close">${ICON.x}</button></header>
-    <div class="pc-body"><p class="gnote">Citations that name no source in the register, have no location, or cite a card id. Nothing is changed: fix them in the draft, or export as it is.</p>${list}</div>
+    <div class="pc-body"><p class="gnote">Citations that name no source in the register, have no location, or cite a card id, quotes not found in their source, and indicators written live (not defanged). Nothing is changed: fix them in the draft, or export as it is.</p>${list}</div>
     <footer><button class="btn" type="button" data-act="modal-close">Close</button><button class="btn primary" type="button" data-act="export-anyway">${rows.length ? 'Export anyway' : 'Export'}</button></footer></div></div>`;
 }
 function openPrecheck(){ modal = precheckHTML(precheck()); renderLayer(); document.querySelector('.pc-box [data-act="pc-go"], .pc-box [data-act="export-anyway"]')?.focus(); }
@@ -7406,6 +7687,18 @@ PRECHECK_EXTRA.push(model => { // the pre-export check (#46): each quote on a ca
     const c = CARDS.get(b.from.ref), r = c && qc.byCard.get(c.id); if (!r) continue;
     for (const x of r.entries) if (x.quote && (x.status === 'not-found' || x.status === 'elsewhere')) // no-text is left to Check quotes: a report with no source texts would flag every quote
       out.push({sec: sec.id, secTitle: sec.title, kind: 'quote', label: 'Quote ' + QC_LABEL[x.status].toLowerCase(), cite: `[${x.key}${x.loc ? ', ' + x.loc : ''}]`, where: `card “${clip(c.title || c.id, 60)}”`});
+  }
+  return out;
+});
+PRECHECK_EXTRA.push(model => { // the pre-export check: indicators written live (an IP address, domain or URL not defanged) anywhere in the export but the References list (public #6, #8; lib/defang.js, the rule the MCP server's add_cards uses)
+  const out = [], seen = new Set();
+  for (const sec of model.sections) for (const b of sec.blocks){
+    const t = b.type === 'heading' ? b.text : b.type === 'quote' ? b.text + '\n' + (b.cite || '') : blockText(b);
+    for (const x of RB_DEFANG.scan(t)){
+      const k = sec.id + '\u0001' + x.value; if (seen.has(k) || out.length >= 200) continue; seen.add(k);
+      out.push({sec: sec.id, secTitle: sec.title, kind: 'live', label: `Live ${x.kind === 'malformed' ? 'indicator, defanged wrongly' : x.kind === 'url' ? 'URL' : x.kind === 'domain' ? 'domain' : 'IP address'}: write ${x.defanged}`, cite: x.value,
+        where: b.from && b.from.ref && CARDS.get(b.from.ref) ? `card “${clip(CARDS.get(b.from.ref).title || b.from.ref, 60)}”${b.type === 'quote' ? ' (its quote: keep it word for word or pick another)' : ''}` : b.type === 'table' ? 'table' : 'paragraph'});
+    }
   }
   return out;
 });
@@ -7564,7 +7857,8 @@ function renderPlan(){
   return `<div id="plan" class="pl"><nav class="pl-steps" role="tablist" aria-label="Framework steps">${plStepsHTML()}</nav>${plBarHTML(ro)}${sgPlanHTML()}${body}</div>`;
 }
 /* the tab's own tools, on every step: start the draft from the plan (#17), the plan as Markdown (#18), and the notice when the folder's framework has changed */
-function plBarHTML(ro){
+function plBarHTML(ro){ return plBarTools(ro) + doPanelHTML(ro); } // the tab's tools, then the per-draft panel (public #7, #8)
+function plBarTools(ro){
   const n = planNow().sections.length, stale = !ro && plFolderChanged();
   const nw = plSync.newer ? fmtNewerMsg('The report plan', plSync.newer) : flSync.newer ? fmtNewerMsg('The Flow', flSync.newer) : '';
   return `${plStagesHTML()}${nw ? `<p class="pl-stale fmt-newer" role="status">${esc(nw)}</p>` : ''}<div class="pl-bar">${ro || !n ? '' : `<button class="btn sm" type="button" data-act="pl-start-draft" title="Adds a section to “${esc(activeName())}” for each section plan that has none there yet, in reading order. Never changes a section already in the draft.">${ICON.plus}Start the draft from the framework</button>`}

@@ -119,6 +119,8 @@ def build(pack, fonts_dir=None):
     for mark, value in (("/*__FONTS__*/", fonts_css), ("/*__PAGE_TITLE__*/", html_escape(manifest["pageTitle"])), ("<!--__GUIDE__-->", guide), ("<!--__DESIGN__-->", design_css), ("<!--__HOWTO__-->", howto),
                         ("/*__FORMATS__*/", (HERE / "lib" / "formats.js").read_text(encoding="utf-8").replace("</", "<\\/")),
                         ("/*__QUOTE_MATCH__*/", (HERE / "lib" / "quote-match.js").read_text(encoding="utf-8").replace("</", "<\\/")),
+                        ("/*__DEFANG__*/", (HERE / "lib" / "defang.js").read_text(encoding="utf-8").replace("</", "<\\/")),
+                        ("/*__BLUEPRINTS__*/null", json.dumps(json.loads((HERE / "engine" / "blueprints" / "blueprints.json").read_text(encoding="utf-8")), ensure_ascii=False).replace("</", "<\\/")),
                         ("/*__REASONS__*/null", json.dumps(json.loads((HERE / "schema" / "reasons.json").read_text(encoding="utf-8")), ensure_ascii=False).replace("</", "<\\/")),
                         ("/*__DATA__*/null", json.dumps(out, ensure_ascii=False).replace("</", "<\\/"))):
         if html.count(mark) != 1:

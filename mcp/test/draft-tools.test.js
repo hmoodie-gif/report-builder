@@ -63,7 +63,7 @@ test('the model\'s tools, read-only ones marked so', async () => {
   assert.equal(by.suggest_edit.annotations.readOnlyHint, false);
   assert.equal(by.suggest_edit.annotations.destructiveHint, false);
   const model = tools.filter(t => !t._meta?.ui || t._meta.ui.visibility.includes('model')).map(t => t.name).sort();
-  assert.deepEqual(model, ['add_cards', 'apply_edit', 'check_quote', 'find_evidence', 'get_edit_setting', 'link_artifact', 'list_drafts', 'open_report', 'read_draft', 'read_plan', 'report_library', 'show_card', 'show_section', 'suggest_edit', 'suggest_plan']);
+  assert.deepEqual(model, ['add_cards', 'apply_edit', 'check_quote', 'delete_card', 'find_evidence', 'get_edit_setting', 'link_artifact', 'list_drafts', 'open_report', 'read_draft', 'read_plan', 'report_library', 'restore_card', 'show_card', 'show_section', 'suggest_edit', 'suggest_plan']);
   for (const n of ['read_plan', 'get_edit_setting', 'report_library']) assert.equal(by[n].annotations.readOnlyHint, true, n + ' is read-only');
   for (const n of ['apply_edit', 'add_cards', 'suggest_plan']) assert.equal(by[n].annotations.destructiveHint, false, n);
 });

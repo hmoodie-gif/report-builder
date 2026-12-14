@@ -65,7 +65,8 @@ test('ChatGPT host: open_report opens from the folder, never an artifact link, a
 test('the sidebar view lists the reports; a click opens one full page and a save lands in its store', {skip: SKIP}, async () => {
   const id = await freshReport('side-report');
   const v = await open({client, browser}, {}, {tool: 'report_library'});
-  assert.match(await v.until(`document.getElementById('rb-shell') && document.getElementById('rb-shell').textContent`), /Choose a report to open/);
+  // wait past the shell's first "Opening the report builder…" line for the list itself (the first text was a race on slow runners)
+  assert.match(await v.until(`(t => /Choose a report to open/.test(t) && t)(document.getElementById('rb-shell') ? document.getElementById('rb-shell').textContent : '')`), /Choose a report to open/);
   assert.ok(await v.frame().evaluate(`!!document.querySelector('#rb-shell button[data-id="${id}"]')`), 'the report is in the list');
   await v.frame().click(`#rb-shell button[data-id="${id}"]`);
   assert.equal(await v.until(`typeof addSection === 'function' && !!store.db && store.mode === 'saved'`), true, 'the page booted');

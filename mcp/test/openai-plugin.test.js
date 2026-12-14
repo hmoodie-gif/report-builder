@@ -207,8 +207,8 @@ test('the skills: in skills/, each with its name and description, the onboarding
   for (const n of ['report-writing', 'report-writing-orchestrator', 'report-writing-review'])
     assert.equal(fs.readFileSync(path.join(PLUGIN, 'skills', n, 'SKILL.md'), 'utf8'), fs.readFileSync(path.join(BUILDER, 'plugin', 'skills', n, 'SKILL.md'), 'utf8'), n);
   // every tool a skill names is one the server has
-  const CHANGES = new Set(['add_card', 'add_paragraph', 'replace_paragraph', 'remove_element', 'retitle_section', 'add_section']); // suggest_edit and apply_edit changes
-  const known = new Set(['list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'get_edit_setting', 'add_cards', 'open_report', 'report_library', 'show_card', 'show_section']);
+  const CHANGES = new Set(['add_uses', 'add_card', 'add_paragraph', 'replace_paragraph', 'remove_element', 'retitle_section', 'add_section', 'add_table', 'replace_table', 'add_table_rows', 'replace_table_row', 'remove_table_row']); // suggest_edit and apply_edit changes
+  const known = new Set(['list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'get_edit_setting', 'add_cards', 'delete_card', 'restore_card', 'open_report', 'report_library', 'show_card', 'show_section']);
   for (const n of names) for (const m of fs.readFileSync(path.join(PLUGIN, 'skills', n, 'SKILL.md'), 'utf8').matchAll(/`([a-z]+_[a-z_]+)`/g))
     if (/^(list|read|find|check|suggest|apply|get|add|open|report|show)_/.test(m[1]) && !CHANGES.has(m[1])) assert.ok(known.has(m[1]), `${n} names ${m[1]}`);
 });

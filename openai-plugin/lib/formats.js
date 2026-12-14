@@ -22,6 +22,7 @@ const RB_FORMATS = (() => {
     'meta/settings': {path: /^meta\/settings$/, current: 1, migrations: []},
     'meta/seeded': {path: /^meta\/seeded$/, current: 1, migrations: []},
     'meta/artifact': {path: /^meta\/artifact$/, current: 1, migrations: []},
+    'meta/draftopts': {path: /^meta\/draftopts$/, current: 1, migrations: []},  // each draft's blueprint, audience, format, questions and publication settings
     'suggestions/*': {path: /^suggestions\/[^/]+$/, current: 1, migrations: []},
     'claudeEdits/*': {path: /^claudeEdits\/[^/]+$/, current: 1, migrations: []},
     'snapshots/*': {path: /^snapshots\/[^/]+$/, current: 1, migrations: []},
@@ -30,6 +31,7 @@ const RB_FORMATS = (() => {
     // the pack manifest: pack.json in a folder pack, pack/manifest in a runtime builder's database. Its version is `formatVersion`
     'pack/manifest': {path: /^pack\/manifest$/, current: 1, migrations: [], field: 'formatVersion'},
     'cards/*': {path: /^cards\/[^/]+$/, current: 1, migrations: []},
+    'deletedCards/*': {path: /^deletedCards\/[^/]+$/, current: 1, migrations: []},  // a card delete_card took out, kept for restore_card (public #5)
     'tables/*': {path: /^tables\/[^/]+$/, current: 1, migrations: []},
     'sources/*': {path: /^sources\/[^/]+$/, current: 1, migrations: []},  // the Sources register (#44)
     'sourcetext/*': {path: /^sourcetext\/[^/]+$/, current: 1, migrations: []},

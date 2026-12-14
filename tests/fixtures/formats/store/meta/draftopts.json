@@ -1,0 +1,5 @@
+{
+ "v": 1,
+ "drafts": {"main": {"blueprint": "campaign", "audience": "Tactical (SOC, detection engineers)", "format": "Long report", "pirs": [0, 2], "pub": {"status": "Draft", "marking": "TLP:CLEAR", "asOf": "2026-12-14", "evidence": true}}},
+ "updatedAt": "2026-12-14T00:00:00.000Z"
+}

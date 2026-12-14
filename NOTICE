@@ -57,7 +57,15 @@ docs/release/licences.md in the source repository.
    draft come from the same sources. The extraction notes at the top of
    each file, the findings and the example report are TIA's own work.
 
-5. Development tools (not shipped in any install)
+5. CTI Blueprints
+   The four blueprints (report templates) in engine/blueprints/ are adapted
+   from CTI Blueprints by MITRE's Center for Threat-Informed Defense,
+   https://github.com/center-for-threat-informed-defense/cti-blueprints,
+   Copyright 2023 MITRE, licensed under the Apache License, Version 2.0.
+   Their use cases, section guidance and reference tables were reworded
+   and shortened for the builder. This project is not endorsed by MITRE.
+
+6. Development tools (not shipped in any install)
    esbuild (Copyright (c) 2020 Evan Wallace, MIT License), @anthropic-ai/mcpb
    (Copyright 2025 Anthropic, PBC, MIT License) and Playwright (Copyright
    Microsoft Corporation, Apache-2.0) are installed with npm or pip to

@@ -276,6 +276,16 @@ R_SEED = {**S_TYPES, "meta/settings": {"v": 1, "claudeEdits": "direct"},
               {"id": "t2", "title": "Old style", "elements": [{"uid": "p3", "kind": "note", "text": "An old draft cited [M-03] like this, and [F-04] too."}]}]},
           "drafts/d-three": {"name": "Plain", "sections": [{"id": "u1", "title": "Plain", "elements": [{"uid": "q1", "kind": "note", "text": "No citations here."}]}]}}
 PASSES += [("references and pre-export check", R_SEED, "references.js", "", None)]
+# Blueprints and the publication export: three cards, one draft; first use order F-01, F-02, A-01
+BP_SEED = {"pack/manifest": {"title": "Blueprint report", "types": [{"k": "finding", "label": "Finding", "colour": "#FB923C"}]},
+           "cards/F-01": {"type": "finding", "title": "Edge first", "ord": 1, "source": "Vendor A advisory", "loc": "p. 2", "citation": "[vendora-adv-2026, p. 2]", "links": [{"url": "https://vendor-a.test/adv"}]},
+           "cards/F-02": {"type": "finding", "title": "Only a source", "ord": 2, "source": "Vendor B blog"},
+           "cards/A-01": {"type": "finding", "title": "Our view", "ord": 3},
+           "meta/drafts": {"drafts": [{"id": "main", "name": "Draft 1"}]},
+           "drafts/main": {"name": "Draft 1", "sections": [{"id": "s1", "title": "Edge", "elements": [
+               {"uid": "b1", "kind": "card", "ref": "F-01", "text": "", "details": True},
+               {"uid": "b2", "kind": "note", "text": "Seen at 203.0.113.9 last week.", "uses": ["F-02", "A-01"]}]}]}}
+PASSES += [("blueprints and publication export", BP_SEED, "blueprints.js", "", None)]
 # Import a spreadsheet (#52): a builder with two types, a filter, a card and a source; the Artex example's evidence CSVs as real input
 import csv as _csv
 CSV_SEED = {"pack/manifest": {"title": "CSV builder", "types": [{"k": "finding", "label": "Finding", "colour": "#FB923C"}, {"k": "incident", "label": "Incident", "colour": "#F86F84"}],
