@@ -96,6 +96,6 @@ export function registerModelTools(server, {reports, resourceUri, host = 'claude
   registerCardTools(server, {reports, asData}); // show_card, show_section and their small view (F70, #37)
   registerEditTools(server, {reports, asData, assistant}); // apply_edit, get_edit_setting (#144)
   registerPlanTools(server, {reports, asData, assistant}); // read_plan, suggest_plan (#145)
-  registerCardWriteTools(server, {reports, asData}); // add_cards, standalone reports only (#145)
+  registerCardWriteTools(server, {reports, asData, assistant}); // add_cards (#145), delete_card and restore_card (public #5), standalone reports only
   if (openai) registerSettingsTools(server, {reports}); // the plugin's settings page in ChatGPT (#144)
 }

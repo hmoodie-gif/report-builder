@@ -11,7 +11,7 @@
     "build": "node build.js",
     "prepare": "node build.js",
     "pretest": "node build.js",
-    "test": "node --test --test-concurrency=1 test/server.test.js test/config.test.js test/bundle.test.js test/draft-tools.test.js test/export.test.js test/browser.test.js test/host.test.js test/suggestions.test.js test/browser-export.test.js test/card-view.test.js test/offline.test.js test/openai-plugin.test.js test/openai.test.js",
+    "test": "node --test --test-concurrency=1 test/server.test.js test/config.test.js test/bundle.test.js test/draft-tools.test.js test/export.test.js test/browser.test.js test/host.test.js test/suggestions.test.js test/browser-export.test.js test/card-view.test.js test/offline.test.js test/openai-plugin.test.js test/openai.test.js test/user-requests.test.js",
     "start": "node server.js",
     "pack": "node pack.js",
     "test:bundle": "node pack.js && node --test test/bundle.test.js",

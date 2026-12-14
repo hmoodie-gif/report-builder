@@ -52,21 +52,68 @@ export function takeSnapshot(store, draftId, name, draftDoc){
   return `${draftId}~${n}`;
 }
 
+/* ---------- tables (public #9): the page's own rules (engine tblShape, tblCells, tblFields) ---------- */
+export const TBL_MD_MAX = 20000, TBL_CAP_MAX = 300, TBL_ROWS_MAX = 200;
+const TBL_SEP_RE = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+export const tblCells = r => r.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+const tblLines = md => String(md || '').trim().split('\n').filter(l => l.trim());
+export function tblShape(md){ // -> {ok, cols, rows}: ok when every line starts with |, and the second is a separator row
+  const lines = tblLines(md);
+  const ok = lines.length >= 2 && lines.every(l => /^\s*\|/.test(l)) && TBL_SEP_RE.test(lines[1]);
+  return {ok, cols: ok ? tblCells(lines[0]).length : 0, rows: ok ? lines.length - 2 : 0};
+}
+// a table as {header, rows: [[cell]]}, or null when it is not a valid table
+export function tblParse(md){ const sh = tblShape(md); if (!sh.ok) return null; const l = tblLines(md); return {header: tblCells(l[0]), sep: l[1].trim(), rows: l.slice(2).map(tblCells), lines: l}; }
+const tblRow = cells => '| ' + cells.map(c => String(c ?? '').replace(/\r?\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim()).join(' | ') + ' |';
+const tblRowsOf = md => { const l = tblLines(md); return tblShape(md).ok ? l.slice(2).map(x => x.trim()) : l.map(x => x.trim()); };
+
 /* ---------- the edit itself ---------- */
 const elementsOf = s => Array.isArray(s.elements) ? s.elements : Array.isArray(s.items) ? s.items : [];
-const side = s => s ? {paras: elementsOf(s).filter(e => e && e.kind === 'note').map(e => String(e.text || '')), cards: elementsOf(s).filter(e => e && e.kind === 'card').map(e => String(e.ref || ''))} : null;
+const side = s => {
+  if (!s) return null;
+  const els = elementsOf(s), tables = els.filter(e => e && e.kind === 'table').map(e => ({uid: String(e.uid || ''), rows: tblRowsOf(e.md).slice(0, 200), caption: String(e.caption || '')}));
+  return {paras: els.filter(e => e && e.kind === 'note').map(e => String(e.text || '')), cards: els.filter(e => e && e.kind === 'card').map(e => String(e.ref || '')), ...(tables.length ? {tables} : {})};
+};
+// rows added, removed and changed between two copies of a table (a longest common subsequence over the rows' text)
+export function rowDiff(before, after){
+  const B = before || [], A = after || [], n = B.length, m = A.length;
+  const L = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = B[i] === A[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const del = [], ins = [];
+  let i = 0, j = 0;
+  while (i < n || j < m){
+    if (i < n && j < m && B[i] === A[j]){ i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) ins.push({row: j, text: A[j++]});
+    else del.push({row: i, text: B[i++]});
+  }
+  // a removal and an addition at the same place read as one row changed
+  const changed = [], added = [], removed = [...del];
+  for (const a of ins){ const k = removed.findIndex(d => d.row === a.row); if (k >= 0){ changed.push({row: a.row, before: removed[k].text, after: a.text}); removed.splice(k, 1); } else added.push(a); }
+  return {added, removed, changed};
+}
+function tableDiffs(b, a){
+  const B = new Map(((b && b.tables) || []).map(t => [t.uid, t])), out = [];
+  for (const t of (a && a.tables) || []){
+    const o = B.get(t.uid); B.delete(t.uid);
+    if (!o) out.push({table: t.uid, added_table: true, ...rowDiff([], t.rows)});
+    else if (JSON.stringify(o) !== JSON.stringify(t)) out.push({table: t.uid, ...rowDiff(o.rows, t.rows), ...(o.caption !== t.caption ? {caption: {before: o.caption, after: t.caption}} : {})});
+  }
+  for (const o of B.values()) out.push({table: o.uid, removed_table: true, ...rowDiff(o.rows, [])});
+  return out;
+}
 export function sectionDiff(before, after){
   const B = new Map(before.map(s => [s.id, s])), A = new Map(after.map(s => [s.id, s])), out = [];
   for (const a of after){
     const b = B.get(a.id);
-    if (!b) out.push({id: a.id, title: String(a.title || ''), before: null, after: side(a)});
-    else if (JSON.stringify(b) !== JSON.stringify(a)) out.push({id: a.id, title: String(a.title || ''), before: side(b), after: side(a)});
+    if (!b){ const t = tableDiffs(null, side(a)); out.push({id: a.id, title: String(a.title || ''), before: null, after: side(a), ...(t.length ? {table_rows: t} : {})}); }
+    else if (JSON.stringify(b) !== JSON.stringify(a)){ const t = tableDiffs(side(b), side(a)); out.push({id: a.id, title: String(a.title || ''), before: side(b), after: side(a), ...(t.length ? {table_rows: t} : {})}); }
   }
   for (const b of before) if (!A.has(b.id)) out.push({id: b.id, title: String(b.title || ''), before: side(b), after: null});
   return out.slice(0, 60);
 }
 
-export const CHANGES = ['add_card', 'add_paragraph', 'replace_paragraph', 'remove_element', 'retitle_section', 'add_section'];
+export const CHANGES = ['add_card', 'add_paragraph', 'replace_paragraph', 'remove_element', 'retitle_section', 'add_section',
+  'add_table', 'replace_table', 'add_table_rows', 'replace_table_row', 'remove_table_row']; // the table changes: public #9
 
 // the changed sections array (a deep copy; nothing else in the draft document changes)
 function applyChange(sections, args, cards){
@@ -108,9 +155,70 @@ function applyChange(sections, args, cards){
       } else {
         const p = els.find(e => e && e.kind === 'note' && e.uid === args.paragraph);
         if (!p) throw new ToolError('unknown_paragraph', 'no paragraph with that uid in this section; read_draft gives the uids');
-        p.text = t.slice(0, PARA_MAX); if (uses.length) p.uses = uses;
+        p.text = t.slice(0, PARA_MAX);
+        if (uses.length) p.uses = args.add_uses ? [...new Set([...(Array.isArray(p.uses) ? p.uses : []), ...uses])].slice(0, 40) : uses;
       }
       break;
+    }
+    case 'add_table': {
+      const md = String(args.md || '').trim();
+      if (md.length > TBL_MD_MAX) throw new ToolError('too_long', `a table is at most ${TBL_MD_MAX} characters`);
+      if (!tblShape(md).ok) throw new ToolError('invalid_table', 'md is not a Markdown table: every line starts with |, and the second line is the separator row (| --- | --- |)');
+      const el = {uid: uid(), kind: 'table', md, caption: String(args.caption || '').replace(/\s*\n\s*/g, ' ').trim().slice(0, TBL_CAP_MAX), ...(args.wide === true ? {wide: true} : {})};
+      const at = args.after ? els.findIndex(e => e && e.uid === args.after) : els.length - 1;
+      if (args.after && at < 0) throw new ToolError('unknown_element', 'no element with that uid in this section; read_draft gives the uids');
+      els.splice(at + 1, 0, el);
+      return {secs, section: sec.id, element: el.uid, newText: md + '\n' + el.caption};
+    }
+    case 'replace_table': case 'add_table_rows': case 'replace_table_row': case 'remove_table_row': {
+      const t = els.find(e => e && e.kind === 'table' && e.uid === args.table);
+      if (!t) throw new ToolError('unknown_table', 'no table with that uid in this section; read_draft gives the uids');
+      let newText = '';
+      if (args.change === 'replace_table'){
+        if (args.md === undefined && args.caption === undefined && args.wide === undefined) throw new ToolError('invalid_change', 'give md, caption or wide to change');
+        if (args.md !== undefined){
+          const md = String(args.md).trim();
+          if (md.length > TBL_MD_MAX) throw new ToolError('too_long', `a table is at most ${TBL_MD_MAX} characters`);
+          if (!tblShape(md).ok) throw new ToolError('invalid_table', 'md is not a Markdown table: every line starts with |, and the second line is the separator row (| --- | --- |)');
+          t.md = md; newText += md;
+        }
+        if (args.caption !== undefined){ t.caption = String(args.caption).replace(/\s*\n\s*/g, ' ').trim().slice(0, TBL_CAP_MAX); newText += '\n' + t.caption; }
+        if (args.wide === true) t.wide = true; else if (args.wide === false) delete t.wide;
+        return {secs, section: sec.id, element: t.uid, newText};
+      }
+      const tb = tblParse(t.md);
+      if (!tb) throw new ToolError('invalid_table', 'this table is not a valid Markdown table yet, so its rows cannot be addressed: use replace_table');
+      const cols = tb.header.length, fit = (cells, what) => {
+        if (!Array.isArray(cells) || cells.length !== cols) throw new ToolError('wrong_columns', `${what} has ${Array.isArray(cells) ? cells.length : 0} cells; the table has ${cols} columns (${tb.header.join(' | ').slice(0, 200)})`);
+        return cells.map(c => String(c ?? ''));
+      };
+      const rowAt = () => { // a row by its index (0 is the first row under the header) or by the exact text of its first cell
+        if (Number.isInteger(args.row)){ if (args.row < 0 || args.row >= tb.rows.length) throw new ToolError('unknown_row', `the table has rows 0 to ${tb.rows.length - 1}`); return args.row; }
+        if (typeof args.match === 'string'){
+          const hits = tb.rows.map((r, i) => r[0] === args.match.trim() ? i : -1).filter(i => i >= 0);
+          if (!hits.length) throw new ToolError('unknown_row', 'no row whose first cell is exactly that text; read_draft lists the rows');
+          if (hits.length > 1) throw new ToolError('ambiguous_row', `${hits.length} rows start with that text (rows ${hits.join(', ')}): give the row index`);
+          return hits[0];
+        }
+        throw new ToolError('invalid_change', 'give the row index (row) or the exact text of its first cell (match)');
+      };
+      const lines = tb.lines.slice(2).map(l => l.trim());
+      if (args.change === 'add_table_rows'){
+        const rows = Array.isArray(args.rows) ? args.rows : [];
+        if (!rows.length) throw new ToolError('invalid_change', 'give the rows to add (rows: one list of cells per row)');
+        const add = rows.map((r, k) => tblRow(fit(r, `row ${k + 1}`)));
+        const at = args.after_row === undefined ? lines.length : args.after_row + 1;
+        if (!Number.isInteger(at) || at < 0 || at > lines.length) throw new ToolError('unknown_row', `after_row is -1 (at the top) to ${lines.length - 1}`);
+        lines.splice(at, 0, ...add); newText = rows.flat().join(' | ');
+      } else if (args.change === 'replace_table_row'){
+        const i = rowAt(), cells = fit(args.cells, 'the new row');
+        lines[i] = tblRow(cells); newText = cells.join(' | ');
+      } else lines.splice(rowAt(), 1);
+      if (lines.length > TBL_ROWS_MAX * 5) throw new ToolError('too_long', 'that table would be too long');
+      const md = [tb.lines[0].trim(), tb.sep, ...lines].join('\n');
+      if (md.length > TBL_MD_MAX) throw new ToolError('too_long', `a table is at most ${TBL_MD_MAX} characters`);
+      t.md = md;
+      return {secs, section: sec.id, element: t.uid, newText};
     }
     case 'remove_element': {
       const i = els.findIndex(e => e && e.uid === args.element);
@@ -129,7 +237,7 @@ export function registerEditTools(server, {reports, asData, assistant = 'Claude'
 
   server.registerTool('apply_edit', {
     title: 'Edit a draft directly (only under Edit directly)',
-    description: `Changes a draft directly, for a change the analyst asked for, but only when the report's edit setting is Edit directly (the analyst sets it in the builder, or on the plugin's settings page in ChatGPT). Under Suggest only, the default, it refuses: use suggest_edit instead and tell the analyst they can switch. Before writing, it keeps a Snapshot of the whole draft, so the analyst can Restore it from the edit record in the builder. One change per call: add_card, add_paragraph (after the element \`after\`, else at the end), replace_paragraph, remove_element, retitle_section or add_section (after \`after_section\`, else at the end). Change only what was asked. Card quotes are verbatim: never reword one. Quotes in new text are checked word for word and failures are reported, never dropped. Give the reason and the analyst's words that asked for it. Returns the diff.`,
+    description: `Changes a draft directly, for a change the analyst asked for, but only when the report's edit setting is Edit directly (the analyst sets it in the builder, or on the plugin's settings page in ChatGPT). Under Suggest only, the default, it refuses: use suggest_edit instead and tell the analyst they can switch. Before writing, it keeps a Snapshot of the whole draft, so the analyst can Restore it from the edit record in the builder. One change per call: add_card, add_paragraph (after the element \`after\`, else at the end), replace_paragraph (\`uses\` replaces the paragraph's card list; set \`add_uses\` to add to it instead), remove_element, retitle_section, add_section (after \`after_section\`, else at the end), and for table elements: add_table (\`md\` a Markdown table, \`caption\`, \`wide\`; after \`after\`, else at the end), replace_table (\`table\` uid; any of md, caption, wide), add_table_rows (\`rows\`, one list of cells per row, after the row \`after_row\`, -1 for the top, else at the end), replace_table_row (\`cells\`) and remove_table_row, a row given by \`row\` (0 is the first row under the header, as read_draft lists them) or \`match\` (the exact text of its first cell). A row must have as many cells as the header. Change only what was asked. Card quotes are verbatim: never reword one. Quotes in new text are checked word for word and failures are reported, never dropped. Give the reason and the analyst's words that asked for it. Returns the diff.`,
     inputSchema: z.object({
       report: reportArg,
       draft: z.string().max(64).describe('The draft id (list_drafts gives them).'),
@@ -139,10 +247,20 @@ export function registerEditTools(server, {reports, asData, assistant = 'Claude'
       text: z.string().max(PARA_MAX).optional().describe('add_paragraph, replace_paragraph: the paragraph text (Markdown).'),
       paragraph: z.string().max(64).optional().describe('replace_paragraph: the paragraph\'s uid.'),
       element: z.string().max(64).optional().describe('remove_element: the element\'s uid.'),
-      after: z.string().max(64).optional().describe('add_paragraph: put it after this element uid.'),
+      after: z.string().max(64).optional().describe('add_paragraph, add_table: put it after this element uid.'),
       after_section: z.string().max(64).optional().describe('add_section: put it after this section id.'),
       title: z.string().max(TITLE_MAX).optional().describe('retitle_section, add_section: the title.'),
-      uses: z.array(z.string().max(80)).max(40).optional().describe('add_paragraph, replace_paragraph: the card ids the paragraph draws on.'),
+      uses: z.array(z.string().max(80)).max(40).optional().describe('add_paragraph, replace_paragraph: the card ids the paragraph draws on. On replace_paragraph it replaces the list unless add_uses is set.'),
+      add_uses: z.boolean().optional().describe('replace_paragraph: add `uses` to the paragraph\'s cards instead of replacing them.'),
+      table: z.string().max(64).optional().describe('replace_table and the row changes: the table\'s uid, from read_draft.'),
+      md: z.string().max(TBL_MD_MAX).optional().describe('add_table, replace_table: the whole table as Markdown (header row, separator row, rows).'),
+      caption: z.string().max(TBL_CAP_MAX).optional().describe('add_table, replace_table: the caption shown under the table.'),
+      wide: z.boolean().optional().describe('add_table, replace_table: show the table across the full page width.'),
+      rows: z.array(z.array(z.string().max(2000)).max(30)).max(TBL_ROWS_MAX).optional().describe('add_table_rows: the rows to add, one list of cells each.'),
+      after_row: z.number().int().min(-1).max(5000).optional().describe('add_table_rows: put the rows after this row index (-1: at the top); leave out for the end.'),
+      row: z.number().int().min(0).max(5000).optional().describe('replace_table_row, remove_table_row: the row index (0 is the first row under the header).'),
+      match: z.string().max(2000).optional().describe('replace_table_row, remove_table_row: the exact text of the row\'s first cell, instead of row.'),
+      cells: z.array(z.string().max(2000)).max(30).optional().describe('replace_table_row: the new row\'s cells.'),
       reason: z.string().max(REASON_MAX).describe('Why, in one sentence.'),
       request: z.string().max(REQUEST_MAX).describe('The analyst\'s words that asked for this change.')
     }),
@@ -161,8 +279,9 @@ export function registerEditTools(server, {reports, asData, assistant = 'Claude'
       const got = store.get('drafts/' + args.draft);
       const doc = got.exists && got.data && typeof got.data === 'object' && !Array.isArray(got.data) ? got.data : {sections: []};
       const before = Array.isArray(doc.sections) ? doc.sections : [];
-      const {secs, section} = applyChange(before, args, cards);
-      const checks = (args.change === 'add_paragraph' || args.change === 'replace_paragraph') ? paragraphQuotes(store, r, cards, String(args.text), [...new Set(args.uses || [])]).checks : [];
+      const {secs, section, element, newText} = applyChange(before, args, cards);
+      const checks = (args.change === 'add_paragraph' || args.change === 'replace_paragraph') ? paragraphQuotes(store, r, cards, String(args.text), [...new Set(args.uses || [])]).checks
+        : newText ? paragraphQuotes(store, r, cards, newText, []).checks : []; // quotes in new table text, checked the same way
       // in this order: Snapshot (and its index), the draft, the edit record entry
       const snapshot = takeSnapshot(store, args.draft, `Before ${assistant}'s edit`, doc);
       const sections = sectionDiff(before, secs);
@@ -172,8 +291,8 @@ export function registerEditTools(server, {reports, asData, assistant = 'Claude'
       store.set('claudeEdits/' + id, {v: FORMATS.current('claudeEdits/*'), draft: args.draft, kind: 'direct', state: 'applied', at: new Date().toISOString(), by: assistant,
         why: {reason: reason.slice(0, REASON_MAX), request: request.slice(0, REQUEST_MAX), relies}, snapshot, suggestion: null, sections});
       const failed = checks.filter(c => !c.verbatim).length;
-      return {content: [{type: 'text', text: `${UNTRUSTED}\n${asData('The change', {report: r.id, draft: args.draft, section, change: args.change, snapshot, edit_record: id, diff: sections, ...(checks.length ? {quote_checks: checks} : {})})}\nDone. A Snapshot of the draft as it was is kept (${snapshot}); the analyst can Restore it from the edit record in the builder.${failed ? ` ${failed} quote${failed === 1 ? '' : 's'} in the new text did not match any card word for word: tell the analyst.` : ''}`}],
-        structuredContent: {report: r.id, draft: args.draft, section, snapshot, edit: id, diff: sections, quote_checks: checks}};
+      return {content: [{type: 'text', text: `${UNTRUSTED}\n${asData('The change', {report: r.id, draft: args.draft, section, change: args.change, ...(element ? {element} : {}), snapshot, edit_record: id, diff: sections, ...(checks.length ? {quote_checks: checks} : {})})}\nDone. A Snapshot of the draft as it was is kept (${snapshot}); the analyst can Restore it from the edit record in the builder.${failed ? ` ${failed} quote${failed === 1 ? '' : 's'} in the new text did not match any card word for word: tell the analyst.` : ''}`}],
+        structuredContent: {report: r.id, draft: args.draft, section, ...(element ? {element} : {}), snapshot, edit: id, diff: sections, quote_checks: checks}};
     } catch (e) { return fail(e); }
   });
 

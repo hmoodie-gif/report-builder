@@ -20,6 +20,7 @@ Everything below sits in the same artifact database. Read before you write; pin 
 - Element kinds: `card` (evidence; `ref` is a card id; it is in the report when `details` is true or `text` is not empty, otherwise it is a supporting card), `note` (a paragraph), `image`, `visual` (a plan for a visual, never in the report). Keep every key you do not change, and keep `uid`s: a new element gets a new uid (letters, digits, `_`, `-`).
 - Always write a fresh `updatedAt` when you write a draft, and write the whole document (`set`).
 - `meta/plan` is the Framework tab's plan: `why` (key judgement `kj`, `conf`, `audience`, `decision`, `action`, `whyNow`), `sections` (Section plans: `id`, `heading`, `purpose`, `judgements` [{id, text, conf}], `closing`, `evidence` [card ids], `steps`), `links`. A draft section follows a plan through its `fw` (the plan's `id` or `fwKey`). No `meta/plan`: read `meta/framework` (`{"md": "…"}`) instead.
+- `meta/draftopts` holds per-draft settings: `drafts.<draft id>` = {`blueprint` (executive, campaign, intrusion, threat-actor), `audience`, `format`, `pirs`, `pub` (publication export settings)}. A section with `fw` = `bp.<blueprint>.<n>` follows that blueprint's section. Read it; the analyst edits it in the Framework tab.
 
 ### Section text and cards, the way an edit record counts them
 
