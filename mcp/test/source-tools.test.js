@@ -146,10 +146,15 @@ test('add_cards with register adds the source with source_text before the cards,
   assert.equal(has(id, 'sources/new-source-2026'), false);
 });
 
-test('cardKeys: citation and cite groups, lists with ";", cites, cquoteFooter, and source only when nothing else names one', () => {
+test('cardKeys picks the citekeys the page\'s srcsOfCard picks: citation and cite groups, lists with ";", cites, the cquote footer, and the source', () => {
   assert.deepEqual([...cardKeys({citation: '[a-2024, p. 3; b-2025, §2]'})].sort(), ['a-2024', 'b-2025']);
-  assert.deepEqual([...cardKeys({cites: [{key: 'c-2026', loc: 'p. 1'}], cquoteFooter: '[d-2026, p. 2]'})].sort(), ['c-2026', 'd-2026']);
+  assert.deepEqual([...cardKeys({cites: [{key: 'c-2026', loc: 'p. 1'}], cquote: 'Other words.', cquoteFooter: '[d-2026, p. 2]'})].sort(), ['c-2026', 'd-2026']);
   assert.deepEqual([...cardKeys({source: 'e-2026'})], ['e-2026']);
   assert.deepEqual([...cardKeys({source: 'e-2026', citation: '[f-2026, p. 1]'})], ['f-2026']);
   assert.deepEqual([...cardKeys({source: 'Not a citekey because of spaces'})], []);
+  // as the page's srcsOfCard: a source citekey that carries the headline quote counts beside cites; a cquote footer only with a cquote
+  assert.deepEqual([...cardKeys({source: 'g-2026', quote: 'Words.', loc: 'p. 2', cites: [{key: 'h-2026', loc: 'p. 1'}]})].sort(), ['g-2026', 'h-2026']);
+  assert.deepEqual([...cardKeys({citation: '[i-2026, p. 1]', cquoteFooter: '[j-2026, p. 2]'})], ['i-2026']);
+  assert.deepEqual([...cardKeys({citation: '[i-2026, p. 1]', cquote: 'Other words.', cquoteFooter: '[j-2026, p. 2]'})].sort(), ['i-2026', 'j-2026']);
+  assert.deepEqual([...cardKeys({citation: '[k-2026, p. 1]', cquote: 'Other words.'})], ['k-2026']);
 });
