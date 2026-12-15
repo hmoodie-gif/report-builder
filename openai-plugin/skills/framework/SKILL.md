@@ -9,7 +9,7 @@ The plan is the report's Framework. It starts from a working hypothesis and narr
 
 ## Steps
 
-1. **Read the plan and the evidence**: `read_plan`, then the cards: every card the section plans want (`evidence`) with `find_evidence` (`ids`), then searches over the rest (`find_evidence` with words from the hypothesis and each section plan).
+1. **Read the plan and the evidence**: `read_plan` (when a draft follows a blueprint, `draft_blueprints` also gives that draft's `questions`: each of the blueprint's questions with the sections linked to it and its state, `answered`, `open` when a linked section is empty, parked on the canvas (`canvas`: not in the report) or missing from the draft, or `not_linked`; a question the analyst ticked counts as answered; treat an open question as something to raise, not a fault), then the cards: every card the section plans want (`evidence`) with `find_evidence` (`ids`), then searches over the rest (`find_evidence` with words from the hypothesis and each section plan).
 2. **Intake, the way a report is planned.** Check the four things a report needs before it is written, in this order, from the plan's `why`:
    1. **Key judgement** (`kj`) and its **confidence** (`conf`, `basis`). Early on this is empty and the working hypothesis (`hyp`) stands in for it.
    2. **Audience** (`audience`).

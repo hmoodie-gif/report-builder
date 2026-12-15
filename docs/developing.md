@@ -26,7 +26,7 @@ Element roles: `ELEMENTS.md`. Store layout: `DATA-MODEL.md`. Pack contract: `PAC
 ## Prerequisites
 
 - **Python 3.11 or later** (`.python-version` pins 3.11; checked on 3.11 and 3.13). Standard library only for building; the tests drive a browser.
-- **Node.js 20 LTS or later** (`.nvmrc`) for the MCP App and its tests.
+- **Node.js 20 LTS or later** for the MCP App and its tests. `.nvmrc` pins 22, which the checks on GitHub use: reading a PDF needs Node.js 22.13 or later, so on an older one the tests that read a PDF are skipped and one test checks the plain refusal instead.
 - **A Chromium for the tests:** `python -m pip install -r requirements-dev.txt`, then `python -m playwright install chromium` (add `--with-deps` on Linux). The runners in `tests/` find it through `tests/browser.py`: `RB_CHROME` if you set it, then Playwright's Chromium, then an installed Google Chrome.
 - **Git.**
 - On Windows consoles set `PYTHONUTF8=1`, or the cp1252 console breaks on `→` in test output.
@@ -76,7 +76,7 @@ The release path for the builder as a Claude artifact: a Claude plugin whose ski
 
 ## Publishing
 
-The release files (the MCP App's `.mcpb`, and zips of the Claude plugin and the ChatGPT plugin) are built by the maintainer and attached to the GitHub release by hand: this repository runs no GitHub workflows. To make them: raise `version` in `mcp/package.json`, run `npm run pack:openai` in `mcp/`, run `python -I check_all.py`, commit, and tag `v<version>`. Then in `mcp/` run `npm ci`, `npm test` and `npm run test:bundle`, copy `dist/tia-report-builder-<version>.mcpb` to `report-builder.mcpb`, zip the contents of `plugin/` as `report-builder-claude-plugin.zip` and of `openai-plugin/` as `report-builder-chatgpt-plugin.zip`, and upload the three files to the release for that tag.
+The release files (the MCP App's `.mcpb`, and zips of the Claude plugin and the ChatGPT plugin) are built by the maintainer and attached to the GitHub release by hand: this repository runs no GitHub workflows. Build and test them on Node.js 22.13 or later (`.nvmrc` pins 22): on an older one the tests that read a PDF from the bundle are skipped. To make them: raise the version in `VERSION`, `plugin/.claude-plugin/plugin.json` and `mcp/package.json` (with `npm install --package-lock-only` for the lock file), move the changelog's Unreleased entries under the new version, run `npm run pack:openai` in `mcp/`, run `python -I check_all.py`, commit, and tag `v<version>`. Then in `mcp/` run `npm ci`, `npm test` and `npm run test:bundle`, copy `dist/tia-report-builder-<version>.mcpb` to `report-builder.mcpb`, zip the contents of `plugin/` as `report-builder-claude-plugin.zip` and of `openai-plugin/` as `report-builder-chatgpt-plugin.zip`, and upload the three files to the release for that tag.
 
 ## Publish a report as a Claude artifact
 
@@ -111,6 +111,6 @@ Publish the folder as a new private artifact (`publish_files`, every file, capab
 | `.claude/skills/report-builder-pack/` | The skill that maps a research folder onto a pack with the Python tools |
 | `make_artifact.py` | The files of a Builder artifact for one report: page, bundled evidence, seed ("Publish a report as a Claude artifact") |
 | `packpaths.py` | Where packs are found: `packs/`, `RB_PACK_DIRS`, `<Research>/builder-packs/` |
-| `lib/` | Code the page, the MCP App and the tests share: format versions, the quote matcher, the folder store, where workspaces are found |
+| `lib/` | Code the page, the MCP App and the tests share: format versions, the quote matcher, the indicator recogniser and defang rule, the export rules, the Word renderer (`docx.js`: a Markdown parser, a WordprocessingML writer and a zip writer, no library), the folder store, where workspaces are found |
 | `mcp/` | The builder as an MCP App inside Claude: a local stdio server and the page bridge (`mcp/README.md`) |
 | `tests/` | Smoke, overflow and runtime tests, and helpers |

@@ -2,7 +2,8 @@
 
 Usage: python3 -I run_cardedits.py <built.html>
 
-Two passes: edit, revert and remote changes (cardedits.js), then a load with an edit already saved in meta/cardedits.
+Four passes: edit, revert and remote changes (cardedits.js), then a load with an edit already saved in meta/cardedits; then a card graded
+in the draft (grading.js), and a load of a draft that carries a grading.
 Prints every check; exits 1 on any FAIL or FATAL.
 """
 import html
@@ -34,7 +35,14 @@ vul = {t["k"] for t in baked["pack"]["types"] if t.get("role") == "vulnerability
 first = next(c for c in baked["cards"] if c["type"] not in vul and c.get("title"))
 SAVED = {"meta/cardedits": {"updatedAt": "2026-12-07T00:00:00.000Z", "edits": {first["id"]: {"fields": {"title": "Edited before the reload"}, "baseHash": "older", "editedAt": "2026-12-07"}}}}
 bad = 0
-for name, case, seed in (("card edits", "edit", None), ("card edits after a reload", "reload", SAVED)):
+# Grading on a built pack: the evidence is read-only, so a card's grading is kept on the draft's elements (grading.js)
+gtest = (HERE / "grading.js").read_text(encoding="utf-8")
+gfirst = next(c for c in baked["cards"] if c["type"] not in vul and c.get("title") and "confidence" not in c and "reliability" not in c)
+GRADED = {"meta/drafts": {"drafts": [{"id": "main", "name": "Draft 1"}]},
+          "drafts/main": {"name": "Draft 1", "sections": [{"id": "s1", "title": "One", "elements": [
+              {"uid": "g1", "kind": "card", "ref": gfirst["id"], "text": "", "details": False, "grading": {"confidence": "moderate", "reliability": {"source": "D"}}}]}]}}
+for name, case, seed, test in (("card edits", "edit", None, test), ("card edits after a reload", "reload", SAVED, test),
+                               ("grading in the draft", "folder", None, gtest), ("grading in the draft after a reload", "folder-reload", GRADED, gtest)):
     pre = "<script>\n" + f"window.__CASE__ = {json.dumps(case)};\n" + ("window.__SEED__ = " + json.dumps(seed).replace('</', '<\\/') + ";\n" if seed else "") + stub + "\n</script>\n"
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         f = Path(d) / "test.html"

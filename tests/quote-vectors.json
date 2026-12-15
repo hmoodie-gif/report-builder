@@ -22,6 +22,29 @@
     "p. 2",
     "§3.1"
    ]
+  },
+  {
+   "text": "<!-- page: 1 -->\none\n<!-- page: 2 | no text -->\n<!-- page: 3 -->\nthree",
+   "expect": [
+    "p. 1",
+    "p. 2",
+    "p. 3"
+   ]
+  },
+  {
+   "text": "<!--page 4-->\nfour\n<!-- Section: 2.10.3 | A note - with dashes -- and a | bar -->\ntext\n<!-- page: 5 |-->\nfive",
+   "expect": [
+    "p. 4",
+    "§2.10.3",
+    "p. 5"
+   ]
+  },
+  {
+   "text": "a\n<!-- page: 2 | a note with < in it -->\nb\n<!-- page: 3 | never closed\n<!-- page: 4 -->\nc\n<!-- page: 5 --->\nd",
+   "expect": [
+    "",
+    "p. 4"
+   ]
   }
  ],
  "cases": [
@@ -272,5 +295,123 @@
    "status": "not-found",
    "foundAt": []
   }
- ]
+ ],
+ "timing": {
+  "about": "Text built to make a careless marker rule slow: each is `head`, then `repeat` again and again up to `chars` characters. splitLocations must give `expect` inside `ms` (a rule that reads each character a fixed number of times takes a small part of that; one that re-reads takes minutes). Where `quote` is true, a quote that is not in the text is checked against it inside the same time too.",
+  "chars": 4194304,
+  "ms": 1500,
+  "cases": [
+   {
+    "name": "white space after a page number",
+    "head": "<!-- page: 1",
+    "repeat": " ",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "markers each followed by white space",
+    "head": "",
+    "repeat": "<!-- page: 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "notes that never end",
+    "head": "",
+    "repeat": "<!--page:1|",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "notes with words that never end",
+    "head": "",
+    "repeat": "<!--page:1|abc def ",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "one note of hyphens",
+    "head": "<!-- page: 1 |",
+    "repeat": "-",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "notes of hyphens",
+    "head": "",
+    "repeat": "<!--page:1|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "one note of bars",
+    "head": "<!--page:1",
+    "repeat": "|",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "one long note",
+    "head": "<!-- page: 1 |",
+    "repeat": "a",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "a section number that never ends",
+    "head": "<!-- section: ",
+    "repeat": "1.",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "long section numbers",
+    "head": "",
+    "repeat": "<!-- section: 1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "a page number that never ends",
+    "head": "<!-- page: ",
+    "repeat": "1",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   },
+   {
+    "name": "comment openings",
+    "head": "",
+    "repeat": "<!-- ",
+    "expect": [
+     ""
+    ]
+   },
+   {
+    "name": "white space and line ends after an opening",
+    "head": "<!--",
+    "repeat": " \n",
+    "expect": [
+     ""
+    ],
+    "quote": true
+   }
+  ]
+ }
 }

@@ -9,7 +9,7 @@
 // delete_card takes a card out with a record that restore_card puts back. Warnings only: nothing a caller wrote is changed.
 import {createRequire} from 'node:module';
 import {z} from 'zod';
-import {ToolError, clip, QUOTES, FORMATS} from './evidence.js';
+import {ToolError, clip, QUOTES, FORMATS, GRADE_CONF, GRADE_SOURCE, GRADE_INFO} from './evidence.js';
 import {UNTRUSTED} from './draft-tools.js';
 import {sourceShape, saveSource, cleanRecord as cleanSource, SRC_KEY} from './source-tools.js';
 
@@ -89,8 +89,13 @@ const cardShape = z.object({
     role: z.enum(['supports', 'qualifies', 'contradicts', 'context']).optional(), eid: z.string().max(100).optional()})).max(500).optional()
     .describe('Every source the card rests on, the headline quote included: citekey, location (p. N or §N), exact words, role (default supports), evidence register row id. The builder drops an entry without a citekey or location.'),
   facts: z.array(z.array(z.string().max(2000)).min(2).max(3)).max(40).optional(),
+  confidence: z.enum(GRADE_CONF).optional().describe('The analyst\'s confidence in the point, when they gave one. Never guess it.'),
+  reliability: z.union([z.object({source: z.enum(GRADE_SOURCE).optional(), info: z.enum(GRADE_INFO).optional()}), z.string().regex(/^(?:[A-Fa-f][1-6]?|[1-6])$/)]).optional()
+    .describe('Source reliability (A to F) and information credibility (1 to 6), the Admiralty code, when the analyst graded the source: {source: "B", info: "2"} or "B2". Never guess it.'),
   ord: z.number().int().min(0).max(100000).optional()
 });
+// "B2", "b", "2" -> {source: "B", info: "2"}: the object the page reads
+const reliabilityOf = v => typeof v === 'string' ? {...(/^[A-Fa-f]/.test(v) ? {source: v[0].toUpperCase()} : {}), ...(/[1-6]$/.test(v) ? {info: v.slice(-1)} : {})} : v;
 
 // the ids of deleted cards (deletedCards/<id>~<n>), never reused
 function deletedIds(store){ return [...new Set(store.list('deletedCards', 5000).map(d => String(d.id).split('~')[0]))]; }
@@ -98,7 +103,7 @@ function deletedIds(store){ return [...new Set(store.list('deletedCards', 5000).
 export function registerCardWriteTools(server, {reports, asData, assistant = 'Claude'}){
   server.registerTool('add_cards', {
     title: 'Add evidence cards to a report',
-    description: 'Adds up to 50 evidence cards to a standalone report\'s library (a report made in the report builder, not one built from a research folder). One point per card: `type` (one of the report\'s card types, by default incident, finding, analysis, source, limit, module, conflict, vuln), `title` (the point in plain words), `quote` copied word for word from the source text (never typed from memory, never tidied; leave it out when there is no quotable sentence), `source`, `loc` (p. N, or the section for a web page), `citation` ([citekey, loc]), `body` (the analyst\'s summary, never a quote), `links` for a web source, and `cites` when the point rests on more than one quote or source (one card may cite many sources). Pass the source\'s full text as `source_text`, and its register entry as `register` (citekey, title, publisher, date, link, accessed, licence note, kind) so the report\'s Sources register holds it for the page\'s quote check and references list (a registered citekey is left as it is; list_sources shows the register): every quote is checked word for word against it, under its `loc` when the text has page or section markers (the builder\'s one rule: the words and their order; case, punctuation, quote marks, dashes and spacing are forgiven). A quote that fails is still written, with a flag the analyst sees; never drop or reword it. Leave `id` out to get the next free id in the report\'s pattern (worked out from its cards: prefix, separator, zero padding, per type); a given id that breaks the pattern, skips numbers or adds a suffix is written with a warning and the next free id suggested. Ids are never reused unless `replace` is set. Titles, subtitles and bodies are checked for live indicators (IP addresses, domains, URLs that are not defanged) and each is reported with its defanged form: fix those fields with replace; a quote is never edited, so a quote with a live indicator gets its own warning (pick another sentence if it matters). The result lists the ids actually written: use them in later cross-references. The open builder shows new cards at once.',
+    description: 'Adds up to 50 evidence cards to a standalone report\'s library (a report made in the report builder, not one built from a research folder). One point per card: `type` (one of the report\'s card types, by default incident, finding, analysis, source, limit, module, conflict, vuln), `title` (the point in plain words), `quote` copied word for word from the source text (never typed from memory, never tidied; leave it out when there is no quotable sentence), `source`, `loc` (p. N, or the section for a web page), `citation` ([citekey, loc]), `body` (the analyst\'s summary, never a quote), `links` for a web source, `confidence` and `reliability` only when the analyst graded the point or its source, and `cites` when the point rests on more than one quote or source (one card may cite many sources). Pass the source\'s full text as `source_text`, and its register entry as `register` (citekey, title, publisher, date, link, accessed, licence note, kind) so the report\'s Sources register holds it for the page\'s quote check and references list (a registered citekey is left as it is; list_sources shows the register): every quote is checked word for word against it, under its `loc` when the text has page or section markers (the builder\'s one rule: the words and their order; case, punctuation, quote marks, dashes and spacing are forgiven). A quote that fails is still written, with a flag the analyst sees; never drop or reword it. Leave `id` out to get the next free id in the report\'s pattern (worked out from its cards: prefix, separator, zero padding, per type); a given id that breaks the pattern, skips numbers or adds a suffix is written with a warning and the next free id suggested. Ids are never reused unless `replace` is set. Titles, subtitles and bodies are checked for live indicators (IP addresses, domains, URLs that are not defanged) and each is reported with its defanged form: fix those fields with replace; a quote is never edited, so a quote with a live indicator gets its own warning (pick another sentence if it matters). The result lists the ids actually written: use them in later cross-references. The open builder shows new cards at once.',
     inputSchema: z.object({
       report: z.string().max(40).describe('The report id (list_drafts gives them).'),
       cards: z.array(cardShape).min(1).max(BATCH_MAX),
@@ -152,6 +157,7 @@ export function registerCardWriteTools(server, {reports, asData, assistant = 'Cl
       const at = new Date().toISOString(), out = [];
       for (const c of cards){
         const doc = {...c}; delete doc.id; delete doc.assigned;
+        if (doc.reliability !== undefined){ doc.reliability = reliabilityOf(doc.reliability); if (!Object.keys(doc.reliability).length) delete doc.reliability; }
         if (!Number.isInteger(doc.ord)) doc.ord = ++ord;
         let check = 'no_quote';
         if (doc.quote && doc.quote.trim()){

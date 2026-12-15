@@ -54,6 +54,10 @@ _Avoid_: claim, finding (a finding is an **Element** type)
 The **Framework**'s plan for one part of the report: its message heading, its **Judgements** and the evidence it wants. It guides at most one **Section**.
 _Avoid_: entry, framework entry, framework section
 
+**Blueprint**:
+A report shape a **Draft** can follow: its audience and format, the questions it must answer, its sections with guidance on each, and its authoring rules. Every builder has built-in ones; a report can hold its own, saved from its **Framework** or imported from a file. Guidance only: nothing of a Blueprint is exported.
+_Avoid_: template (the base template is a builder), outline, report type
+
 **Flow**:
 The **Framework**'s planning canvas, one per report, where **Section plans**, **Elements** and stickies are laid out and joined by **Links**.
 _Avoid_: canvas (that is Build's), coverage canvas
@@ -132,6 +136,10 @@ _Avoid_: full text, extract
 The engine's word-for-word check of an **Element**'s quote against its **Source text** at the cited location, with one result: verified, found at another location, not found, or no source text. It suggests; it never removes or changes an **Element**.
 _Avoid_: validation (unqualified), verification
 
+**Grading**:
+An analyst's rating of an **Element**: their confidence in what it says (high, moderate or low) and its reliability (the source, A to F, and the information, 1 to 6, on the Admiralty code). The scales and their wording come from the report's **Style**. Where the evidence is read-only, a grading belongs to one **Draft**.
+_Avoid_: score, rating, quality
+
 **References list**:
 The appendix of an export that lists every **Source** the exported text cites, one entry per source.
 _Avoid_: bibliography, sources section
@@ -143,7 +151,7 @@ The neutral form of a **Draft** that every export format (Markdown, HTML, Word, 
 _Avoid_: report output (that is the view in Build)
 
 **Indicator**:
-An IP address, domain, URL, email address or file hash in a report's text that points at adversary infrastructure or files. Exports defang indicators by default; stored text is never changed.
+An IP address, domain, URL, email address or file hash in a report's text that points at adversary infrastructure or files. In the builder an indicator is plain monospaced text, never a link. The For publication export defangs indicators and lists them in an indicator appendix unless the draft's settings say otherwise; stored text is never changed. A URL that resolves to a Source is not an indicator.
 _Avoid_: IOC (fine in the appendix's title, not as the term), observable
 
 **Snapshot**:
@@ -153,7 +161,7 @@ _Avoid_: version (formats have versions), backup (that is a **Report bundle**)
 ## Settings
 
 **Style**:
-A report's writing settings: author, voice, spelling, date format, uncertainty scale and header mark. Every Claude prompt and every date the page shows follows it.
+A report's writing settings: author, voice, spelling, date format, uncertainty scale, reliability scale and header mark. Every Claude prompt and every date the page shows follows it.
 _Avoid_: house rules, voice (that is one field of it)
 
 **Report bundle**:

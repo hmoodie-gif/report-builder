@@ -35,6 +35,7 @@ const RB_FORMATS = (() => {
     'tables/*': {path: /^tables\/[^/]+$/, current: 1, migrations: []},
     'sources/*': {path: /^sources\/[^/]+$/, current: 1, migrations: []},  // the Sources register (#44)
     'sourcetext/*': {path: /^sourcetext\/[^/]+$/, current: 1, migrations: []},
+    'blueprints/*': {path: /^blueprints\/[^/]+$/, current: 1, migrations: []},  // the report's own blueprints
   };
 
   const isDoc = d => !!d && typeof d === 'object' && !Array.isArray(d);

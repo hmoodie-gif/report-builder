@@ -51,6 +51,8 @@ if part in (None, "packs"):  # the engine unit tests
         failed.append("engine: tests/quote-match.js (Node is not on the PATH)")
     elif subprocess.run([node, str(HERE / "tests" / "quote-match.js")]).returncode:
         failed.append("engine: tests/quote-match.js")
+    if node and subprocess.run([node, str(HERE / "tests" / "indicators.js")]).returncode:  # the indicator recogniser's shared vectors, and its time bound on hostile input
+        failed.append("engine: tests/indicators.js")
     if subprocess.run(py + [str(HERE / "tests" / "test_schema.py")]).returncode:  # the published contract (schema/) agrees with validate_pack.py on the parity fixtures (#51)
         failed.append("engine: tests/test_schema.py")
 sys.stdout.reconfigure(line_buffering=True)  # so these lines come before the builds' own output

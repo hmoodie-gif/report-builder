@@ -103,6 +103,18 @@
     await noid();
     ok('no id: the same row makes the same id', rt.csv.plan.items[0].id === auto);
     ok('no id: the saved mapping\'s missing columns are named', /not in this file/.test($('.csv-note').textContent) && /Headline/.test($('.csv-note').textContent), $('.csv-note').textContent);
+    // ---------- grading columns: confidence and source reliability ----------
+    csvStart('Ref,Headline,Confidence,Reliability\nG-01,Graded one,High,b2\nG-02,Graded two,moderate,C\nG-03,Graded three,certain,Z9\nG-04,Graded four,,\n', 'graded.csv'); await tick();
+    { const g = csvGuess(['Ref', 'Headline', 'Confidence', 'Reliability']); ok('grading: the Confidence and Reliability headings are guessed', g.confidence && g.confidence.col === 'Confidence' && g.reliability && g.reliability.col === 'Reliability', JSON.stringify(g)); }
+    pick('id', 'c:Ref'); pick('title', 'c:Headline'); pick('type', 'y:finding'); pick('citation', ''); pick('confidence', 'c:Confidence'); pick('reliability', 'c:Reliability'); await tick();
+    { const it = rt.csv.plan.items, g = i => JSON.stringify([it[i].card.confidence, it[i].card.reliability]);
+      ok('grading: "High" and "b2" are read as high and B2', g(0) === '["high",{"source":"B","info":"2"}]', g(0));
+      ok('grading: a source grade alone', g(1) === '["moderate",{"source":"C"}]', g(1));
+      ok('grading: values off the scales are left out, with the reason, and the row is still imported', it[2].state === 'new' && g(2) === '[null,null]' && rt.csv.plan.changed.filter(x => x.id === 'G-03' && x.code === 'grading').length === 2, JSON.stringify(rt.csv.plan.changed.filter(x => x.id === 'G-03')));
+      ok('grading: an empty cell is no grading', it[3].state === 'new' && g(3) === '[null,null]', g(3)); }
+    click('#csvGo'); await until(() => !rt.busy && rt.view === 'home');
+    ok('grading: imported onto the cards', docs().get('cards/G-01').confidence === 'high' && JSON.stringify(docs().get('cards/G-01').reliability) === '{"source":"B","info":"2"}' && !('confidence' in docs().get('cards/G-03')), JSON.stringify(docs().get('cards/G-01')));
+    rtOpen('csv'); await tick();
     // ---------- a hostile file ----------
     csvStart('Ref,Headline,Kind\n"<img src=x onerror=window.__pwn=1>","<script>window.__pwn=2<\/script>",x}body{display:none\n', '<b>evil</b>.csv'); await tick();
     pick('id', 'c:Ref'); pick('title', 'c:Headline'); pick('type', 'c:Kind'); await tick();

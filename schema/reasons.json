@@ -34,8 +34,9 @@
   "draft-kind": {"skip": false, "label": "Unknown element", "message": "element kind {value} is not one the page knows (card, note, visual, table, image); it is left out"},
   "cite-entry": {"skip": false, "label": "Citation left out", "message": "cites entry {value} needs a citekey and a location (p. N or §N); the page leaves it out"},
   "cite-role": {"skip": false, "label": "Unknown citation role", "message": "cites entry {value} has a role that is not supports, qualifies, contradicts or context; the page reads it as supports"},
+  "grading": {"skip": false, "label": "Grading left out", "message": "{field} is not a grading the page knows (confidence: high, moderate or low; reliability: an object with source, A to F, and info, \"1\" to \"6\"); the page leaves it out"},
   "cite-eid": {"skip": false, "label": "Bad evidence id", "message": "cites entry {value} has an evidence id the page leaves out (1 to 100 letters, digits, '.', '_', ':', '~' or '-', starting with a letter or digit)"},
-  "style-field": {"skip": false, "label": "Unknown style field", "message": "style has a field the page does not know, {value} (known: author, voice, language, dateFormat, uncertaintyScale, reliabilityScale, mark)"},
+  "style-field": {"skip": false, "label": "Unknown style field", "message": "style has a field the page does not know, {value} (known: author, voice, language, dateFormat, uncertaintyScale, reliabilityScale, reliabilityLabels, mark)"},
   "style-value": {"skip": false, "label": "Bad style value", "message": "style.{value} is not a value the page knows; it uses the default"}
  }
 }

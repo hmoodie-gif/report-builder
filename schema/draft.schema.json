@@ -105,6 +105,18 @@
        "detailsText": {
         "type": "string",
         "maxLength": 20000
+       },
+       "grading": {
+        "type": "object",
+        "description": "The analyst's grading of this card in this draft, laid over the card's own (used where the evidence is read-only).",
+        "properties": {
+         "confidence": {
+          "$ref": "card.schema.json#/$defs/confidence"
+         },
+         "reliability": {
+          "$ref": "card.schema.json#/$defs/reliability"
+         }
+        }
        }
       }
      }

@@ -36,7 +36,8 @@ from pathlib import Path
 CJK = "぀-ヿ㐀-鿿가-힯"
 DROP, DROP_CJK, HAS_CJK = re.compile(r"[^a-z0-9]"), re.compile("[^a-z0-9" + CJK + "]"), re.compile("[" + CJK + "]")
 ELLIPSIS = re.compile(r"\.\s*\.\s*\.|…")
-MARKER = re.compile(r"<!--\s*(?:page:?\s*(\d+)|section:?\s*(\d+(?:\.\d+)*)\s*(?:\|[^>]*?)?)\s*-->", re.I)
+# the builder's marker rule, character for character (lib/quote-match.js): every part bounded, so hostile text cannot make it slow
+MARKER = re.compile(r"<!--\s*(?:page:?\s*(\d{1,9})|section:?\s*(\d{1,9}(?:\.\d{1,9}){0,9}))\s*(?:\|[^<>]{0,400}?)?-->", re.I)
 DASH = "-‐‑‒–—"
 STATUS_ORDER = ["not-found", "elsewhere", "no-marker", "no-text", "verified", "located"]
 PASS = ("verified", "located")

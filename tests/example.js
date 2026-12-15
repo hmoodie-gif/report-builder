@@ -24,10 +24,14 @@
     // RB_EXPORT_UPDATE=1 python3 -I tests/run_runtime.py rewrites those files from what the page exports: only for a change you meant.
     for (const dr of drafts.list){
       await switchDraft(dr.id); await wait(400);
-      const md = toMarkdown(), want = (EX.golden || {})[dr.id];
-      if (EX.update) out.push('GOLDEN ' + dr.id + ' ' + JSON.stringify(md));
-      else ok('example: export of ' + dr.id + ' matches tests/export-golden/artex-' + dr.id + '.md (' + md.length + ' chars)', drafts.active === dr.id && md === want,
-        want === undefined ? 'no golden file' : 'first difference at ' + [...md].findIndex((ch, i) => ch !== want[i]) + ': ' + JSON.stringify(md.slice(0, 200)));
+      // plain, and For publication (artex-<draft>.pub.md). mcp/test/export-module.test.js builds both from the same files with the shared
+      // export module alone and compares with the same golden files: that is how the page and the server are shown to export alike.
+      for (const [key, md] of [[dr.id, toMarkdown()], [dr.id + '.pub', toMarkdown(exportModel({pub: true}))]]){
+        const want = (EX.golden || {})[key];
+        if (EX.update) out.push('GOLDEN ' + key + ' ' + JSON.stringify(md));
+        else ok('example: export of ' + key + ' matches tests/export-golden/artex-' + key + '.md (' + md.length + ' chars)', drafts.active === dr.id && md === want,
+          want === undefined ? 'no golden file' : 'first difference at ' + [...md].findIndex((ch, i) => ch !== want[i]) + ': ' + JSON.stringify(md.slice(0, 200)));
+      }
     }
   };
   const done = extra => { const o = document.createElement('pre'); o.id = '__out'; o.textContent = out.join('\n') + (extra || ''); document.body.appendChild(o); };

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import {z} from 'zod';
 import {LIVE_OPS} from './live.js';
 import {EXPORT_OPS} from './ops-export.js'; // exports, images, coach and ATT&CK (ticket #36)
+import {SOURCE_OPS} from './source-ops.js'; // a web page fetched for the Sources view's Add from a URL
 import {VIEW_OPS} from './card-view.js'; // the inline card view's fallback read (F70, ticket #37)
 
 export const toolName = op => 'rb_' + op.replace(/\./g, '_');
@@ -51,3 +52,5 @@ export const OPS = {
 Object.assign(OPS, LIVE_OPS);
 // the inline card and section view (view.item): F70, ticket #37, lib/card-view.js
 Object.assign(OPS, VIEW_OPS);
+// the Sources view's Add from a URL (sources.fetchUrl, sources.fetchText): lib/source-ops.js
+Object.assign(OPS, SOURCE_OPS);

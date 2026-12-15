@@ -80,12 +80,17 @@ const walk = (deps, fromDir, optional) => {
   }
 };
 walk(PKG.dependencies, MCP, false);
+// pdf.js (the PDF reader, lib/pdf-worker.js) is used for text only: its optional canvas package (a native binary for
+// drawing pages) is left out, and of pdf.js itself only the two files the reader imports, the character maps and the licence go in
+for (const dir of [...prod]) if (/[\\/]@napi-rs[\\/]/.test(path.relative(MCP, dir))) prod.delete(dir);
+const PDFJS_KEEP = /^(?:package\.json|LICENSE|legacy|legacy[\\/]build|legacy[\\/]build[\\/]pdf(?:\.worker)?\.min\.mjs|cmaps(?:[\\/].*)?)$/;
 // copy each package's own files; its nested node_modules only where they hold production dependencies
 const tops = [...prod].sort();
 for (const dir of tops){
   const rel = path.relative(MCP, dir);
   fs.cpSync(dir, path.join(stageMcp, rel), {recursive: true, filter: src => {
     const r = path.relative(dir, src);
+    if (path.basename(dir) === 'pdfjs-dist' && r && !PDFJS_KEEP.test(r)) return false;
     if (!r.startsWith('node_modules')) return true;
     if (r === 'node_modules' || /^node_modules[\\/](@[^\\/]+)$/.test(r)) return true;
     const pkgDir = r.match(/^node_modules[\\/](@[^\\/]+[\\/][^\\/]+|[^@\\/][^\\/]*)/);

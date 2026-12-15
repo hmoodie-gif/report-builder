@@ -157,4 +157,7 @@ test('cardKeys picks the citekeys the page\'s srcsOfCard picks: citation and cit
   assert.deepEqual([...cardKeys({citation: '[i-2026, p. 1]', cquoteFooter: '[j-2026, p. 2]'})], ['i-2026']);
   assert.deepEqual([...cardKeys({citation: '[i-2026, p. 1]', cquote: 'Other words.', cquoteFooter: '[j-2026, p. 2]'})].sort(), ['i-2026', 'j-2026']);
   assert.deepEqual([...cardKeys({citation: '[k-2026, p. 1]', cquote: 'Other words.'})], ['k-2026']);
+  // one rule with the page and the export (srcsOfCard in lib/export.js): a cites entry with no p. N or §N location is not read
+  assert.deepEqual([...cardKeys({cites: [{key: 'l-2026', loc: 'p. 4'}, {key: 'm-2026'}, {key: 'n-2026', loc: 'somewhere'}]})], ['l-2026']);
+  assert.deepEqual([...cardKeys(null)], []);
 });

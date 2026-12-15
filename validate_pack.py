@@ -36,13 +36,15 @@ RT_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,23}")
 RT_URL = re.compile(r"https?://[^\s\"'<>]+", re.I)
 RT_STR = ("title", "body", "quote", "source", "loc", "citation", "cquote", "cloc", "sub", "snip", "itemSnip", "cardTitle", "drawerTitle", "search",
           "quoteFooter", "cquoteFooter", "quoteLabel")
-RT_RESERVED = {"id", "type", "ord", "gone", "bodyFormat", "quotes", "links", "facts", "detailFacts", "chips", "refs", "drawer", "meta", "cites", *RT_STR}
+RT_RESERVED = {"id", "type", "ord", "gone", "bodyFormat", "quotes", "links", "facts", "detailFacts", "chips", "refs", "drawer", "meta", "cites", "confidence", "reliability", *RT_STR}
 RT_TABS_RESERVED = ("build", "framework", "howto")  # tab ids the page keeps for its own tabs
 SRC_EID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:~-]{0,99}")  # a cites entry's evidence id (engine SRC_EID)
 SRC_CITES_MAX = 500
 # a style's fields (#69, engine styleClean): None for free text of at most n characters, else the values it may take
 STYLE = {"author": 80, "voice": ("name", "we", "none"), "language": ("en-AU", "en-GB", "en-US"), "dateFormat": re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}"),
          "uncertaintyScale": ("first-cti-sig", "icd-203", "phia", "none"), "reliabilityScale": ("admiralty", "none"), "mark": 24}
+# grading (engine gradeRead): a card's confidence and reliability, and the wording a style may give the reliability grades
+GRADE_CONF, GRADE_REL, GRADE_LABEL_MAX = ("high", "moderate", "low"), {"source": tuple("ABCDEF"), "info": tuple("123456")}, 60
 RT_CLS = re.compile(r"[a-z][a-z-]{0,15}")
 DRAFT_FW, DRAFT_DONE, IMAGE_ASSET = re.compile(r"[\w.-]{1,64}", re.A), re.compile(r"[\w-]{1,40}", re.A), re.compile(r"[0-9a-f]{32}")
 
@@ -154,6 +156,7 @@ def check_card(c, types, current=CARD_FORMAT):
     out.keep(out.lst(c, "refs") or [], lambda x: isinstance(x, str) and bool(RT_ID.fullmatch(x)), "refs", 200)
     cites = out.lst(c, "cites")
     _check_cites(out, cites or [])
+    _check_grading(out, c)
     for x in out.lst(c, "drawer") or []:
         if not (isinstance(x, str) and x in DRAWER):
             out.add("card-drawer", "drawer", value=_show(x))
@@ -172,6 +175,15 @@ def check_card(c, types, current=CARD_FORMAT):
                 elif isinstance(v, str) and len(v) > 2000:
                     out.add("too-long", "meta", max=2000)
     return out
+
+
+def _check_grading(out, d, field=""):  # confidence and reliability on a card, or on a draft element's grading (field names the element's)
+    if "confidence" in d and not (isinstance(d["confidence"], str) and d["confidence"] in GRADE_CONF):
+        out.add("grading", field or "confidence")
+    if "reliability" in d:
+        r = d["reliability"]
+        if not isinstance(r, dict) or any(k in r and not (isinstance(r[k], str) and r[k] in GRADE_REL[k]) for k in GRADE_REL):
+            out.add("grading", field or "reliability")
 
 
 def _check_cites(out, cites):  # a card's cites [{key, loc, quote?, role?, eid?}], as the page's rtCites reads them
@@ -197,12 +209,22 @@ def _check_cites(out, cites):  # a card's cites [{key, loc, quote?, role?, eid?}
             out.add("cite-eid", "cites", value=i + 1)
 
 
+def _style_problems(st):
+    out = _Out(); _check_style(out, st); return out
+
+
 def _check_style(out, st):  # a manifest's style (#69), as the page's styleClean reads it
     if not isinstance(st, dict):
         out.add("wrong-shape", "style", shape="an object"); return
     for k, v in st.items():
         rule = STYLE.get(k)
-        if rule is None:
+        if k == "reliabilityLabels":  # {source: {A..F: text}, info: {"1".."6": text}}, any subset
+            ok = isinstance(v, dict) and all(g in GRADE_REL and isinstance(v[g], dict) and all(x in GRADE_REL[g] and isinstance(t, str) for x, t in v[g].items()) for g in v)
+            if not ok:
+                out.add("style-value", "style", value=k)
+            elif any(len(t) > GRADE_LABEL_MAX for g in v.values() for t in g.values()):
+                out.add("too-long", "style", max=GRADE_LABEL_MAX)
+        elif rule is None:
             out.add("style-field", "style", value=_show(k))
         elif isinstance(rule, int):
             if not isinstance(v, str):
@@ -399,6 +421,11 @@ def check_draft(d):
                 if not (isinstance(it.get("ref"), str) and RT_ID.fullmatch(it["ref"])):
                     out.add("bad-entry", "elements", value=_show(it.get("ref"))); continue
                 out.text(it, "detailsText", 20000)
+                if "grading" in it:
+                    if not isinstance(it["grading"], dict):
+                        out.add("grading", "grading")
+                    else:
+                        _check_grading(out, it["grading"], "grading")
             elif kind == "note":
                 uses = out.lst(it, "uses")
                 if uses is not None:
@@ -449,7 +476,10 @@ def validate(manifest, data):
             p.append("manifest: 'style' must be an object")
         else:
             for k, v in st.items():
-                if k not in known:
+                if k == "reliabilityLabels":
+                    if any(x["code"] != "style-field" for x in _style_problems({k: v})):
+                        p.append("manifest: style.reliabilityLabels must be {source: {A to F: text}, info: {\"1\" to \"6\": text}}, each at most 60 characters")
+                elif k not in known:
                     p.append(f"manifest: style has an unknown field {k!r} (known: {', '.join(known)})")
                 elif known[k] and v not in known[k]:
                     p.append(f"manifest: style.{k} must be one of {', '.join(known[k])}")
@@ -499,7 +529,7 @@ def validate(manifest, data):
     for c in cards:
         cid = c.get("id", "?") if isinstance(c, dict) else "?"
         for x in check_card(c, tset):  # the page's own rules (schema/card.schema.json); a shortened or dropped part is a warning
-            (w if x["code"] in ("too-long", "too-many", "bad-entry", "cite-entry", "cite-role", "cite-eid") or x["field"] == "cites.quote" else p).append(f"card {cid}: {reason_text(x)}")
+            (w if x["code"] in ("too-long", "too-many", "bad-entry", "cite-entry", "cite-role", "cite-eid", "grading") or x["field"] == "cites.quote" else p).append(f"card {cid}: {reason_text(x)}")
         if not isinstance(c, dict):
             continue
         for r in c.get("refs", []) if isinstance(c.get("refs"), list) else []:

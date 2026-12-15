@@ -149,6 +149,18 @@ with tempfile.TemporaryDirectory() as tmp:
     bad += ["normalise " + n["text"] for n in vec["normalise"] if cq.normalise(n["text"]) != n["expect"]]
     bad += ["split" for x in vec["split"] if list(cq.split_locations(x["text"])) != x["expect"]]
     check(not bad, "check_quotes.py passes the shared quote vectors" + (": " + ", ".join(bad) if bad else ""))
+    # text built to make a careless marker rule slow: the same answer as the builder's rule, inside the time allowed
+    import time
+    tv, slow = vec["timing"], []
+    for t in tv["cases"]:
+        n = tv["chars"] - len(t["head"])
+        text = t["head"] + (t["repeat"] * (n // len(t["repeat"]) + 1))[:n]
+        t0 = time.perf_counter()
+        keys, st = list(cq.split_locations(text)), cq.check_quote("words that are not in the text", "p. 1", text)["status"] if t.get("quote") else "not-found"
+        ms = (time.perf_counter() - t0) * 1000
+        if keys != t["expect"] or st != "not-found" or ms >= tv["ms"]:
+            slow.append(f"{t['name']} ({keys} {st}, {ms:.0f} ms)")
+    check(not slow, "check_quotes.py reads text built to slow the marker rule in good time" + (": " + ", ".join(slow) if slow else ""))
     src = Path(tmp) / "src.txt"
     src.write_text("Page one text.\fThe actor used the vendor’s  remote\naccess account in “three of four” cases.\fLast page.", encoding="utf-8")
     cards = Path(tmp) / "cards.json"

@@ -9,8 +9,8 @@ bundle), in Claude Code for the command line, and in the ChatGPT desktop app (se
 | For | Need |
 |---|---|
 | Installing the released bundle | Claude Desktop (Windows or macOS), recent. It runs extensions on its own built-in Node.js, so Node.js need not be installed. |
-| Building the bundle yourself | Node.js 20 or later with npm, Python 3.11 or later, and a clone of this repo. |
-| Claude Code | Node.js 20 or later on the PATH (Claude Code runs `node` itself). |
+| Building the bundle yourself | Node.js 20 or later with npm (22.13 or later, so the bundle test also reads a PDF), Python 3.11 or later, and a clone of this repo. |
+| Claude Code | Node.js 20 or later on the PATH (Claude Code runs `node` itself); 22.13 or later to add a PDF as a source. |
 | Research workspaces (optional) | A research folder holding `builder-packs/workspaces.json`, with each listed pack built (`python -I build.py <pack>`). |
 
 ## 2. Get the bundle
@@ -76,6 +76,10 @@ pick from.
 - Edit a line in the draft, wait a second: `builder/store/drafts/main.json` changes.
 - Close the chat while an edit is fresh, reopen the report: nothing is lost.
 - Switch Claude between light and dark: the builder follows.
+- In the Library's **Sources** view, **Add from a URL** fetches a public web page as a source, and **Add from a PDF**
+  reads a PDF's text page by page (the button shows only where Node.js is 22.13 or later).
+- **Export draft**, then **Download .html** or **Download Word (.docx)**: the file appears in the report's `exports`
+  folder. Or ask Claude to "export my draft for publication and save it" (`export_draft`), with no builder open.
 
 ## 7. Update
 
@@ -93,11 +97,12 @@ extension deletes none of the `builder/store` folders.
 | What | Where |
 |---|---|
 | A report | `<reports folder>/<id>/builder/store/` (one JSON file per document; default `Documents/Report Builder/<id>/...`) |
+| An export (Markdown, HTML, Word) | `<reports folder>/<id>/exports/` (a workspace: `<research folder>/<workspace folder>/exports/`); never overwrites |
 | A research workspace's drafts | `<research folder>/<workspace folder>/builder/store/` |
 | The extension itself | Claude Desktop's own extensions folder (`%APPDATA%\Claude` on Windows) |
 | Server log | `%APPDATA%\Claude\logs\mcp*.log` on Windows, `~/Library/Logs/Claude/mcp*.log` on macOS |
 
-The server writes nothing else: no packs, no research files outside `builder/store`, no settings files.
+The server writes nothing else, bar the crash-recovery copies beside the store (`builder/recover/`): no packs, no research files outside those folders, no settings files. A PDF or web page added as a source is kept as text in the store; the file is not copied.
 
 ## 10. Troubleshooting
 
@@ -105,6 +110,7 @@ The server writes nothing else: no packs, no research files outside `builder/sto
 |---|---|
 | "Not built yet" for a workspace | Build its page: `python -I build.py <pack> ""` in your clone, then open the report again. |
 | The extension does not start, or the log says `node` was not found | Settings > Extensions > Advanced settings: switch on **Use built-in Node.js for MCP**. With it off, Node.js 20 or later must be on the PATH. |
+| Adding a PDF as a source says it needs a newer Node.js | Reading a PDF needs Node.js 22.13 or later. Update Node.js (or Claude Desktop, when its built-in Node.js is in use), or paste the PDF's text into **Add a source** instead. Everything else works on Node.js 20. |
 | `npm run pack` says no Python was found | Install Python, or run `node pack.js --no-base-build` (uses the base page already built). |
 | Windows or Claude blocks the bundle | A file from the internet may carry a block: right-click > Properties > Unblock. A work account's policy can block extensions that are not on its allowlist (the bundle is not signed); ask the account's owner. |
 | Claude answers in text but no builder appears | This Claude build may not show MCP Apps, or the chat is inside a Claude project (the screen is not drawn there). Use a plain chat and check Claude Desktop is up to date. |
@@ -151,9 +157,11 @@ one line per report. ChatGPT never changes the setting itself.
 ### What ChatGPT can do in a local thread
 
 Open a report (or list them), read a draft or the plan, search evidence cards, check a quote word for word, load
-sources as new cards (every quote checked against the source text; a failed one is flagged, never dropped), sharpen
+sources as new cards (every quote checked against the source text; a failed one is flagged, never dropped), register
+a source from a link or from a PDF on your disk (a PDF needs Node.js 22.13 or later), sharpen
 the plan, coach a section, give writing-craft and title ideas, review a draft against its plan, and suggest or make
-edits under the setting above. "Show me card F-01" or "show the Impact section" shows a small view in the chat.
+edits under the setting above. It can also export a draft as Markdown, HTML or a Word document with no builder open,
+plain or For publication, and save it in the report's `exports` folder. "Show me card F-01" or "show the Impact section" shows a small view in the chat.
 
 ### Limits
 

@@ -186,7 +186,7 @@ const VECTORS = [
   ['version 4.8.1, v1.2.3.4, Fig. 3.2, e.g. the U.S.', []],
   ['2001:db8::1 at 12:30:45', [['ipv6', '2001[:]db8[:][:]1']]],
   ['readme.md and setup.py', []],
-  ['mail admin@bad.ru', [['domain', 'bad[.]ru']]]
+  ['mail admin@bad.ru', [['email', 'admin[@]bad[.]ru']]]
 ];
 test('defang: live, defanged, half-defanged and malformed forms', () => {
   for (const [text, want] of VECTORS) assert.deepEqual(DEFANG.scan(text).map(f => [f.kind, f.defanged]), want, text);

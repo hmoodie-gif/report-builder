@@ -90,7 +90,7 @@
   },
   "style": {
    "type": "object",
-   "description": "The builder's default style (#69): who writes, in what voice and spelling, the date format, the uncertainty and reliability scales and the header mark. Every field is optional; a field left out, or one the page doesn't know, uses the default (reason codes style-field, style-value).",
+   "description": "The builder's default style (#69): who writes, in what voice and spelling, the date format, the uncertainty and reliability scales, the wording of the reliability grades and the header mark. Every field is optional; a field left out, or one the page doesn't know, uses the default (reason codes style-field, style-value).",
    "additionalProperties": false,
    "properties": {
     "author": {
@@ -129,6 +129,73 @@
       "admiralty",
       "none"
      ]
+    },
+    "reliabilityLabels": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "The report's own wording for the reliability grades: any of source A to F and info \"1\" to \"6\", each at most 60 characters. A grade left out keeps the scale's own wording.",
+     "properties": {
+      "source": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "A": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "B": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "C": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "D": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "E": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "F": {
+         "type": "string",
+         "maxLength": 60
+        }
+       }
+      },
+      "info": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "1": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "2": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "3": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "4": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "5": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "6": {
+         "type": "string",
+         "maxLength": 60
+        }
+       }
+      }
+     }
     },
     "mark": {
      "type": "string",
@@ -218,6 +285,7 @@
         "citation",
         "cites",
         "cloc",
+        "confidence",
         "cquote",
         "cquoteFooter",
         "detailFacts",
@@ -236,6 +304,7 @@
         "quoteLabel",
         "quotes",
         "refs",
+        "reliability",
         "search",
         "snip",
         "source",
@@ -335,7 +404,7 @@
       },
       "fields": {
        "type": "object",
-       "description": "Card field (id, type, title, body, quote, source, loc, citation, cites, link, date, tags, or f:<filter field>) to {col: heading}, {text: fixed text or pattern with {Heading}}, or for type {type: key}.",
+       "description": "Card field (id, type, title, body, quote, source, loc, citation, cites, confidence, reliability, link, date, tags, or f:<filter field>) to {col: heading}, {text: fixed text or pattern with {Heading}}, or for type {type: key}.",
        "additionalProperties": {
         "type": "object"
        }

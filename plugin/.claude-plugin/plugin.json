@@ -1,7 +1,7 @@
 {
   "name": "report-builder",
   "displayName": "Report Builder",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An evidence-first report builder for CTI analysts that runs as a Claude artifact: make your own private builder, load sources as cards with every quote checked word for word, and plan, coach, review and edit the draft from the chat.",
   "author": {"name": "Threat Informed Advisory", "url": "https://github.com/hmoodie-gif/report-builder"},
   "homepage": "https://github.com/hmoodie-gif/report-builder",

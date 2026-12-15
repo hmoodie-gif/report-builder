@@ -18,5 +18,13 @@ const S = V.cases[0].source, P = Q.prepare(S);
 check(V.cases.filter(c => c.source === S).every(c => Q.checkQuote({quote: c.quote, location: c.location}, P).status === c.status), 'prepare(): the same statuses');
 check(Q.worst(['verified', 'elsewhere', 'no-text']) === 'elsewhere' && Q.worst(['located', 'verified']) === 'verified' && Q.worst([]) === '', 'worst(): the worst status wins');
 check(Q.inText('THE plant … restored', 'The plant stopped until systems were restored.') && !Q.inText('the plant started', 'The plant stopped.'), 'inText(): a quote against a card quote');
+// text built to make a careless marker rule slow (tests/quote-vectors.json, "timing"): the answer, inside the time allowed
+for (const t of V.timing.cases){
+  const text = t.head + t.repeat.repeat(Math.ceil((V.timing.chars - t.head.length) / t.repeat.length)).slice(0, V.timing.chars - t.head.length);
+  const t0 = process.hrtime.bigint(), keys = Object.keys(Q.splitLocations(text)), r = t.quote ? Q.checkQuote({quote: 'words that are not in the text', location: 'p. 1'}, text) : {status: 'not-found'};
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  check(JSON.stringify(keys) === JSON.stringify(t.expect) && r.status === 'not-found', `timing, ${t.name}: got ${JSON.stringify(keys)} ${r.status}`);
+  check(ms < V.timing.ms, `timing, ${t.name}: ${Math.round(ms)} ms for ${text.length.toLocaleString('en')} characters (allowed ${V.timing.ms})`);
+}
 console.log(`quote matcher: ${ok} ok, ${bad} failed`);
 process.exit(bad ? 1 : 0);

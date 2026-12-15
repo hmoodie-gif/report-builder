@@ -79,14 +79,15 @@ class Roles(unittest.TestCase):
 
 
 class CiteRoles(unittest.TestCase):
-    """A card's `cites` roles (the Sources register, many to many): the page's SRC_ROLES and the validator's CITE_ROLES agree."""
+    """A card's `cites` roles (the Sources register, many to many): the page's SRC_ROLES (in the shared export module, lib/export.js) and the validator's CITE_ROLES agree."""
 
     def test_cite_roles_match(self):
-        m = re.search(r"SRC_ROLES = (\[[^\]]*\])", read("engine/template.html"))
-        self.assertTrue(m, "engine/template.html: SRC_ROLES not found")
+        m = re.search(r"SRC_ROLES = (\[[^\]]*\])", read("lib/export.js"))
+        self.assertTrue(m, "lib/export.js: SRC_ROLES not found")
+        self.assertIn("SRC_ROLES, SRC_CITES_MAX, SRC_EID} = RB_EXPORT", read("engine/template.html"), "the page takes SRC_ROLES from the module")
         sys.path.insert(0, str(ROOT))
         import validate_pack
-        self.assertEqual(ast.literal_eval(m.group(1)), list(validate_pack.CITE_ROLES), "cites roles differ: engine/template.html vs validate_pack.py")
+        self.assertEqual(ast.literal_eval(m.group(1)), list(validate_pack.CITE_ROLES), "cites roles differ: lib/export.js vs validate_pack.py")
 
     def test_validator_flags_bad_cites(self):
         sys.path.insert(0, str(ROOT))

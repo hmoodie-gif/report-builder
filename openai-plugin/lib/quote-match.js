@@ -9,6 +9,7 @@
 // the words and their order do. An ellipsis ("..." or "…") splits a quote into parts that must all appear, in order.
 //
 // A source's text marks where each page or section starts, on a line of its own: <!-- page: N --> or <!-- section: N | heading -->.
+// A page marker may carry a note after "|" (<!-- page: N | no text --> for a page with no text layer); the note is not part of the text.
 // A location is cited as "p. N", "pp. N-M" or "§N" (several joined by "," or ";"). Statuses, worst first (STATUS_ORDER):
 //   not-found   the quote is not in the source text anywhere
 //   elsewhere   it is, but not under the cited location (foundAt names where)
@@ -21,7 +22,11 @@ const RB_QUOTES = (() => {
   const CJK = '぀-ヿ㐀-鿿가-힯';
   const DROP = new RegExp('[^a-z0-9]', 'g'), DROP_CJK = new RegExp('[^a-z0-9' + CJK + ']', 'g'), HAS_CJK = new RegExp('[' + CJK + ']');
   const ELLIPSIS = /\.\s*\.\s*\.|…/;
-  const MARKER = /<!--\s*(?:page:?\s*(\d+)|section:?\s*(\d+(?:\.\d+)*)\s*(?:\|[^>]*?)?)\s*-->/gi;
+  // A location marker: <!-- page: N --> or <!-- section: N.N --> with an optional note after "|". Hostile text must not
+  // make this slow, so every part has one way to match and a bound: a number is at most 9 digits, a section at most ten
+  // numbers, a note at most 400 characters with no "<" or ">" in it, ending at the first "-->".
+  // plugin-src/check_quotes.py and the page's reading view (srcReadParts in engine/template.html) use the same rule.
+  const MARKER = /<!--\s*(?:page:?\s*(\d{1,9})|section:?\s*(\d{1,9}(?:\.\d{1,9}){0,9}))\s*(?:\|[^<>]{0,400}?)?-->/gi;
   const STATUS_ORDER = ['not-found', 'elsewhere', 'no-marker', 'no-text', 'verified', 'located'];
 
   // text -> the letters and digits the rule compares

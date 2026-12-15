@@ -35,15 +35,24 @@ docs/release/licences.md in the source repository.
    shebang-regex 3.0.0 and @standard-schema/spec 1.1.0 (MIT License);
    which 2.0.2 and isexe 2.0.0 (ISC License).
 
+   pdf.js (npm package pdfjs-dist 6.5.438), Copyright Mozilla Foundation
+   and the pdf.js contributors, Apache License 2.0. The server uses it to
+   read the text of a PDF the analyst adds as a source; it is unmodified.
+   Its character maps (the cmaps folder, used for older Chinese, Japanese
+   and Korean PDFs) are Copyright 1990-2009 Adobe Systems Incorporated,
+   under the BSD-style licence in the LICENSE file kept in that folder.
+
    Where the licence texts are:
    - The Claude Desktop install bundle (.mcpb) carries these packages in its
      node_modules, each with its own LICENSE file. Its mcp/dist/bridge.js
      and mcp/dist/card-view.html bundle the MCP SDKs, zod, jose,
      eventsource, eventsource-parser and pkce-challenge into one script.
    - The ChatGPT desktop app plugin (openai-plugin/) has no node_modules:
-     its mcp/lib/server.mjs, mcp/dist/bridge.js and mcp/dist/card-view.html
-     bundle the packages they use, and THIRD-PARTY-LICENSES.txt beside this
-     file holds each bundled package's licence text.
+     its mcp/lib/server.mjs, mcp/lib/pdf-worker.mjs (pdf.js),
+     mcp/dist/bridge.js and mcp/dist/card-view.html bundle the packages
+     they use, and THIRD-PARTY-LICENSES.txt beside this file holds each
+     bundled package's licence text. The character maps are in
+     mcp/pdfjs/cmaps/, with their LICENSE file.
 
 4. Source text in the AI Attack Framework (Artex) example
    packs/artex/evidence/sources/ in the source repository, and its copy in
@@ -58,12 +67,18 @@ docs/release/licences.md in the source repository.
    each file, the findings and the example report are TIA's own work.
 
 5. CTI Blueprints
-   The four blueprints (report templates) in engine/blueprints/ are adapted
+   The blueprints (report templates) in the "CTI Blueprints" group in
+   engine/blueprints/ (Executive report, Campaign report, Intrusion analysis
+   report, Threat actor profile) are adapted
    from CTI Blueprints by MITRE's Center for Threat-Informed Defense,
    https://github.com/center-for-threat-informed-defense/cti-blueprints,
    Copyright 2023 MITRE, licensed under the Apache License, Version 2.0.
    Their use cases, section guidance and reference tables were reworded
    and shortened for the builder. This project is not endorsed by MITRE.
+   The blueprints in the "By audience" group (Strategic brief, Operational
+   assessment, Tactical advisory, Technical note) are this project's own
+   work, are not taken from CTI Blueprints, and are licensed with the rest
+   of the project.
 
 6. Development tools (not shipped in any install)
    esbuild (Copyright (c) 2020 Evan Wallace, MIT License), @anthropic-ai/mcpb

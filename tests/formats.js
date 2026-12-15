@@ -61,6 +61,9 @@
       for (const id of ['F-01', 'INC-1', 'S-02']){ await rtPut('cards/' + id, rtRaw(id)); savedBack('cards/' + id, 'cards/' + id); }
       ok('cards/*: the fixture cards are in the library', ['F-01', 'INC-1', 'S-02'].every(id => CARDS.has(id) && !CARDS.get(id).gone));
       await rtPut('tables/incidents', rt.tables.incidents); savedBack('tables/*', 'tables/incidents');
+      // blueprints/*: the report's own blueprint, read and saved through the one reader and writer
+      ok('blueprints/*: the fixture is offered', !!bpGet('u-weekly-note') && bpGet('u-weekly-note').sections.length === 2, canon(ubp.skipped));
+      if (bpGet('u-weekly-note')){ await bpSave(bpGet('u-weekly-note'), {replace: true}); savedBack('blueprints/*', 'blueprints/u-weekly-note', 'v', 'updatedAt'); }
       // meta/cardedits (built packs only): the reader and the writer the page uses
       const ce = fmtSave('meta/cardedits', JSON.parse(JSON.stringify(ceSanitize(fmtLoad('meta/cardedits', F['meta/cardedits']).doc))));
       ok('meta/cardedits: read and written back with v set, otherwise unchanged', canon(strip(ce, 'updatedAt')) === canon(strip({...F['meta/cardedits'], v: 1}, 'updatedAt')), canon(ce));
