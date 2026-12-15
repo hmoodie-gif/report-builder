@@ -297,7 +297,8 @@ test('the built-in blueprints are found in a page as the engine and build.py rea
   assert.ok(list.length >= 4, `built-in blueprints read from the built base page: ${list.length}`);
   const by = g => list.filter(b => b.groupLabel === g);
   assert.deepEqual(by('By audience').map(b => b.id), ['strategic', 'operational', 'tactical', 'technical'], 'the starters by audience, with their group');
-  assert.ok(by('CTI Blueprints').length >= 4 && by('CTI Blueprints').length + by('By audience').length === list.length, 'every built-in blueprint is in one of the two groups');
+  assert.deepEqual(by('By subject').map(b => b.id), ['vulnerability'], 'Vulnerability exploitation, by subject');
+  assert.ok(by('CTI Blueprints').length >= 4 && by('CTI Blueprints').length + by('By audience').length + by('By subject').length === list.length, 'every built-in blueprint is in one of the three groups');
   assert.ok(by('By audience').every(b => b.rules && b.rules.length && b.rules.actions && b.pirs.length >= 3 && b.pirs.length <= 5), 'each starter has its questions and authoring rules');
   for (const id of ['executive', 'campaign', 'intrusion', 'threat-actor']) assert.ok(list.some(b => b.id === id && typeof b.name === 'string' && Array.isArray(b.sections) && b.sections.length), id);
 });

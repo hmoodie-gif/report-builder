@@ -1,4 +1,4 @@
-"""Writes blueprints.json: the built-in blueprints, in two groups.
+"""Writes blueprints.json: the built-in blueprints, in three groups.
 
 CTI Blueprints: the four CTI Blueprints report templates (Executive, Campaign, Intrusion analysis, Threat actor profile) from MITRE's Center
 for Threat-Informed Defense, https://github.com/center-for-threat-informed-defense/cti-blueprints (Apache-2.0, Copyright 2023 MITRE), adapted:
@@ -6,6 +6,9 @@ their use cases, sections, guidance and reference tables, written out by hand fr
 
 By audience: the starter blueprints (Strategic, Operational, Tactical, Technical), written for the builder. Not from CTI Blueprints or any
 other publication.
+
+By subject: Vulnerability exploitation, written for the builder in the CTI Blueprints shape after public standards (OASIS CSAF 2.0, CISA's
+VEX product status, SSVC, the CISA KEV catalogue, NIST SP 800-40), reusing the CTI Blueprints shared sections and tables.
 
 build.py inlines blueprints.json into every page. Run: python -I engine/blueprints/make_blueprints.py
 """
@@ -322,22 +325,72 @@ STARTERS = [
 for b in STARTERS:
     b["pirs"], b["pirSections"] = [q for q, _ in b["pirs"]], [a for _, a in b["pirs"]]
     b["group"] = "audience"
-for b in BPS + STARTERS:  # a link names a section of its own blueprint, once
+# ---------- Blueprints by subject ----------
+# Written for the builder for one kind of subject, in the CTI Blueprints shape (use cases, questions, sections with guidance, reference tables);
+# a question is each use case's decision-enabling data points, once, as in the CTI Blueprints group, with the sections that answer it.
+SUBJECT = [
+ # Written for the builder for a vulnerability under exploitation, in the CTI Blueprints shape (use cases,
+ # questions, sections with guidance, reference tables). Structure after OASIS CSAF 2.0 (ISO/IEC 20153), product status as in CISA's VEX
+ # minimum requirements, prioritisation from SSVC (CISA, CERT/CC), KEV fields from CISA's catalogue, remediation and verification after
+ # NIST SP 800-40 Rev. 4. The shared tables and sections (Malware, Network, System Artifacts, CVEs, Signatures, Gaps, Probability Matrix,
+ # Intelligence Requirements, Feedback) are CTI Blueprints' own.
+ {"id": "vulnerability", "name": "Vulnerability exploitation report", "audience": "Tactical (SOC, detection engineers)", "format": "Long report",
+  "about": "For the SOC, vulnerability management and threat hunt when a vulnerability is being exploited: who is exposed, what to fix and how to check it, and how to tell an attempt from a compromise.",
+  "uses": [
+   {"audience": "SOC", "decisions": "Decide whether the organisation is exposed, triage alerts, and decide which systems to escalate as possibly compromised.",
+    "data": ["Affected and unaffected products and versions", "Exploitation status and timeline", "Evidence that separates an attempt from a successful exploitation", "IOC enrichment"]},
+   {"audience": "Vulnerability management", "decisions": "Prioritise remediation; choose between patching, mitigating and isolating; confirm the fix took effect.",
+    "data": ["Affected and unaffected products and versions", "Exploitation status and timeline", "Prioritisation: exploitation, automatable, technical impact, prevalence", "Remediations, workarounds and how to verify them"]},
+   {"audience": "Threat Hunt", "decisions": "Search past logs and hosts for exploitation and follow-on activity since the vulnerability was first exploited.",
+    "data": ["Exploitation status and timeline", "Evidence that separates an attempt from a successful exploitation", "Post-exploitation behaviour, malware and tools", "Log sources needed and how far back to search", "IOC enrichment"]}],
+  "sections": [
+   sec("Executive Summary", "Bottom line up front: the key judgement, its confidence and the priority action. Then:\n\n- What is new: the vulnerability, its exploitation status, and what has changed since the last update.\n- Why it matters to this reader now.\n\nThis section should not summarise the underlying reports. A reader should be able to skip the rest of the report and still act.", required=True),
+   sec("Key Points", "These bullets should summarise:\n\n- What is vulnerable, and what is not?\n- Is it being exploited, since when, and by whom (if known)?\n- How is it exploited: the access needed, whether user interaction is needed, and whether it can be automated?\n- Why does it matter to the audience?", required=True),
+   sec("Assessment", "This section should contain:\n\n- **Key Judgement:** exploitation of this vulnerability is likely to do X to organisations that Y, with its confidence.\n- **Prioritisation:** the decision points that drive urgency (SSVC): exploitation (none, proof of concept, active), whether it is automatable, its technical impact (partial or total), and how widespread the affected product is in the reader's estate.\n- **Change Analysis:** what is new about this vulnerability or how it is exploited, compared with similar ones (for example a new bypass, in-memory exploitation, or effects that survive patching).\n- **Relation to Your Organisation:** exposed, not affected or not yet assessed, and the source of that answer (an asset inventory, a scan, an owner's confirmation)."),
+   sec("Affected Products", "Every product and version the vendor and the evidence name, with its status as VEX states it: Affected, Not affected (with the reason, for example the vulnerable code is not present or not reachable), Fixed (from which version or update), or Under investigation. Keep a vendor's statement apart from the reader's own validation, and name third-party products built on the affected component.",
+       T(["Product", "Versions", "Status", "Fixed in", "Source", "Notes"]), reference=True),
+   sec("Exploitation Status and Timeline", "When the vulnerability became known and how its exploitation developed, oldest first, in UTC: disclosure, the fix, the first public proof of concept, the first reported exploitation, a listing in CISA's Known Exploited Vulnerabilities catalogue (with its due date and required action), and every material change since. Where sources disagree on a date or a count, keep both and say so.",
+       T(["Date (UTC)", "Event", "Reported by", "Source"]), reference=True),
+   sec("Exposure", "How a reader finds the affected systems in their own estate: the inventory or version checks to run, the configuration conditions that make a system exploitable, how to see which systems are reachable from the internet, and what a scanner or attack surface tool can and cannot tell. A system counts as exposed until it is shown to be fixed or not affected."),
+   sec("Remediation and Verification", "What closes the way in and how to confirm it, by the remediation types an advisory uses (CSAF):\n\n- **Vendor fix:** the update, and any step it needs to take effect (a restart, a configuration change).\n- **Workaround** and **mitigation:** what reduces the risk until the fix is applied, and what it costs.\n- **No fix available:** isolation, or accepting the risk with the decision recorded.\n\nThen how to verify each one took effect (patch and mitigate, then confirm, after NIST SP 800-40), and what remediation does not fix: an attacker already inside, or stolen credentials, keys or sessions."),
+   sec("Detection and Hunting", "How to find exploitation, attempted and successful:\n\n- The log sources needed, and whether they are commonly kept long enough.\n- What an attempt looks like, and what shows it succeeded.\n- How far back to search: from the first reported exploitation, not from the disclosure or the fix.\n- Detections that rely on behaviour rather than short-lived indicators, and the order to hunt in.\n\nPut the detection rules themselves in Signatures, and the follow-on techniques in the MITRE ATT&CK Table."),
+   sec("MITRE ATT&CK Table", "The MITRE ATT&CK tactics and techniques/sub-techniques seen in exploitation and the activity that follows it, starting with initial access (for a public-facing service, T1190). Several unrelated actors may exploit the same vulnerability: use the Attribution column, and leave it empty rather than guess. The D3FEND column includes the corresponding countermeasure technique, if available.", T(ATTACK), reference=True),
+   sec(*GAPS),
+   tsec(MAL), tsec(NET), tsec(SYS), tsec(CVE), sec(*SIG, reference=True), PROB, sec(*REQS, reference=True), sec(*FEED, reference=True)]}
+]
+SUBJECT_ANSWERED_IN = {
+ "vulnerability": {"Affected and unaffected products and versions": ["Affected Products", "Exposure"],
+                   "Exploitation status and timeline": ["Exploitation Status and Timeline"],
+                   "Evidence that separates an attempt from a successful exploitation": ["Detection and Hunting"],
+                   "IOC enrichment": ["Network", "System Artifacts"],
+                   "Prioritisation: exploitation, automatable, technical impact, prevalence": ["Assessment"],
+                   "Remediations, workarounds and how to verify them": ["Remediation and Verification"],
+                   "Post-exploitation behaviour, malware and tools": ["MITRE ATT&CK Table", "Malware"],
+                   "Log sources needed and how far back to search": ["Detection and Hunting"]},
+}
+for b in SUBJECT:
+    b["pirs"] = list(dict.fromkeys(d for u in b["uses"] for d in u["data"]))
+    b["pirSections"] = [SUBJECT_ANSWERED_IN[b["id"]][q] for q in b["pirs"]]
+    b["group"] = "subject"
+for b in BPS + STARTERS + SUBJECT:  # a link names a section of its own blueprint, once
     heads = [x["heading"] for x in b["sections"]]
     assert len(b["pirSections"]) == len(b["pirs"]) and all(a and len(a) == len(set(a)) and all(h in heads for h in a) for a in b["pirSections"]), b["id"]
 
 # The groups, in the order the page lists them. `from` is the line under a section's guidance; `credit` the line in the This draft panel (after the label);
-# `source` a link for the credit. Only the CTI Blueprints group is adapted from MITRE's work.
+# `source` a link for the credit. Only the CTI Blueprints group is adapted from MITRE's work; By subject reuses its shared sections and tables.
 GROUPS = [
  {"id": "cti", "label": "CTI Blueprints", "from": "From CTI Blueprints (MITRE Center for Threat-Informed Defense)",
   "credit": "adapted from CTI Blueprints, MITRE Center for Threat-Informed Defense (Apache-2.0).", "source": "https://github.com/center-for-threat-informed-defense/cti-blueprints"},
  {"id": "audience", "label": "By audience", "from": "A starter blueprint that comes with the builder",
   "credit": "starter blueprints written for the builder, one for each audience level."},
+ {"id": "subject", "label": "By subject", "from": "Written for the builder after OASIS CSAF 2.0, CISA's VEX product status, SSVC, the CISA KEV catalogue and NIST SP 800-40, with shared sections and tables from CTI Blueprints",
+  "credit": "written for the builder after OASIS CSAF 2.0 (ISO/IEC 20153), CISA's VEX product status, SSVC (CISA, CERT/CC), the CISA KEV catalogue and NIST SP 800-40 Rev. 4, reusing the CTI Blueprints shared sections and tables (Apache-2.0). Not endorsed by any of them.",
+  "source": "https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html"},
 ]
 def build():
     """The document blueprints.json holds."""
-    return {"about": "Built-in report blueprints, in two groups. CTI Blueprints (Executive, Campaign, Intrusion analysis, Threat actor profile): from CTI Blueprints by the MITRE Center for Threat-Informed Defense (https://github.com/center-for-threat-informed-defense/cti-blueprints), Copyright 2023 MITRE, Apache License 2.0. Adapted: section guidance from the Word templates' inline notes, lightly edited; use cases, key decisions and decision-enabling data points as given; tables as their column headings. Not endorsed by MITRE. By audience (Strategic, Operational, Tactical, Technical): starter blueprints written for the builder, not taken from CTI Blueprints.",
-            "source": "https://github.com/center-for-threat-informed-defense/cti-blueprints", "groups": GROUPS, "blueprints": BPS + STARTERS}
+    return {"about": "Built-in report blueprints, in three groups. CTI Blueprints (Executive, Campaign, Intrusion analysis, Threat actor profile): from CTI Blueprints by the MITRE Center for Threat-Informed Defense (https://github.com/center-for-threat-informed-defense/cti-blueprints), Copyright 2023 MITRE, Apache License 2.0. Adapted: section guidance from the Word templates' inline notes, lightly edited; use cases, key decisions and decision-enabling data points as given; tables as their column headings. Not endorsed by MITRE. By audience (Strategic, Operational, Tactical, Technical): starter blueprints written for the builder, not taken from CTI Blueprints. By subject (Vulnerability exploitation): written for the builder in the CTI Blueprints shape after OASIS CSAF 2.0, CISA's VEX product status, SSVC, the CISA KEV catalogue and NIST SP 800-40, reusing CTI Blueprints' shared sections and tables.",
+            "source": "https://github.com/center-for-threat-informed-defense/cti-blueprints", "groups": GROUPS, "blueprints": BPS + STARTERS + SUBJECT}
 if __name__ == "__main__":
     out = build()
     with open(Path(__file__).with_name('blueprints.json'), 'w', encoding='utf-8') as f:

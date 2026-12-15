@@ -1,5 +1,5 @@
 {
- "about": "Built-in report blueprints, in two groups. CTI Blueprints (Executive, Campaign, Intrusion analysis, Threat actor profile): from CTI Blueprints by the MITRE Center for Threat-Informed Defense (https://github.com/center-for-threat-informed-defense/cti-blueprints), Copyright 2023 MITRE, Apache License 2.0. Adapted: section guidance from the Word templates' inline notes, lightly edited; use cases, key decisions and decision-enabling data points as given; tables as their column headings. Not endorsed by MITRE. By audience (Strategic, Operational, Tactical, Technical): starter blueprints written for the builder, not taken from CTI Blueprints.",
+ "about": "Built-in report blueprints, in three groups. CTI Blueprints (Executive, Campaign, Intrusion analysis, Threat actor profile): from CTI Blueprints by the MITRE Center for Threat-Informed Defense (https://github.com/center-for-threat-informed-defense/cti-blueprints), Copyright 2023 MITRE, Apache License 2.0. Adapted: section guidance from the Word templates' inline notes, lightly edited; use cases, key decisions and decision-enabling data points as given; tables as their column headings. Not endorsed by MITRE. By audience (Strategic, Operational, Tactical, Technical): starter blueprints written for the builder, not taken from CTI Blueprints. By subject (Vulnerability exploitation): written for the builder in the CTI Blueprints shape after OASIS CSAF 2.0, CISA's VEX product status, SSVC, the CISA KEV catalogue and NIST SP 800-40, reusing CTI Blueprints' shared sections and tables.",
  "source": "https://github.com/center-for-threat-informed-defense/cti-blueprints",
  "groups": [
   {
@@ -14,6 +14,13 @@
    "label": "By audience",
    "from": "A starter blueprint that comes with the builder",
    "credit": "starter blueprints written for the builder, one for each audience level."
+  },
+  {
+   "id": "subject",
+   "label": "By subject",
+   "from": "Written for the builder after OASIS CSAF 2.0, CISA's VEX product status, SSVC, the CISA KEV catalogue and NIST SP 800-40, with shared sections and tables from CTI Blueprints",
+   "credit": "written for the builder after OASIS CSAF 2.0 (ISO/IEC 20153), CISA's VEX product status, SSVC (CISA, CERT/CC), the CISA KEV catalogue and NIST SP 800-40 Rev. 4, reusing the CTI Blueprints shared sections and tables (Apache-2.0). Not endorsed by any of them.",
+   "source": "https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html"
   }
  ],
  "blueprints": [
@@ -849,6 +856,181 @@
     ]
    ],
    "group": "audience"
+  },
+  {
+   "id": "vulnerability",
+   "name": "Vulnerability exploitation report",
+   "audience": "Tactical (SOC, detection engineers)",
+   "format": "Long report",
+   "about": "For the SOC, vulnerability management and threat hunt when a vulnerability is being exploited: who is exposed, what to fix and how to check it, and how to tell an attempt from a compromise.",
+   "uses": [
+    {
+     "audience": "SOC",
+     "decisions": "Decide whether the organisation is exposed, triage alerts, and decide which systems to escalate as possibly compromised.",
+     "data": [
+      "Affected and unaffected products and versions",
+      "Exploitation status and timeline",
+      "Evidence that separates an attempt from a successful exploitation",
+      "IOC enrichment"
+     ]
+    },
+    {
+     "audience": "Vulnerability management",
+     "decisions": "Prioritise remediation; choose between patching, mitigating and isolating; confirm the fix took effect.",
+     "data": [
+      "Affected and unaffected products and versions",
+      "Exploitation status and timeline",
+      "Prioritisation: exploitation, automatable, technical impact, prevalence",
+      "Remediations, workarounds and how to verify them"
+     ]
+    },
+    {
+     "audience": "Threat Hunt",
+     "decisions": "Search past logs and hosts for exploitation and follow-on activity since the vulnerability was first exploited.",
+     "data": [
+      "Exploitation status and timeline",
+      "Evidence that separates an attempt from a successful exploitation",
+      "Post-exploitation behaviour, malware and tools",
+      "Log sources needed and how far back to search",
+      "IOC enrichment"
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "heading": "Executive Summary",
+     "guide": "Bottom line up front: the key judgement, its confidence and the priority action. Then:\n\n- What is new: the vulnerability, its exploitation status, and what has changed since the last update.\n- Why it matters to this reader now.\n\nThis section should not summarise the underlying reports. A reader should be able to skip the rest of the report and still act.",
+     "required": true
+    },
+    {
+     "heading": "Key Points",
+     "guide": "These bullets should summarise:\n\n- What is vulnerable, and what is not?\n- Is it being exploited, since when, and by whom (if known)?\n- How is it exploited: the access needed, whether user interaction is needed, and whether it can be automated?\n- Why does it matter to the audience?",
+     "required": true
+    },
+    {
+     "heading": "Assessment",
+     "guide": "This section should contain:\n\n- **Key Judgement:** exploitation of this vulnerability is likely to do X to organisations that Y, with its confidence.\n- **Prioritisation:** the decision points that drive urgency (SSVC): exploitation (none, proof of concept, active), whether it is automatable, its technical impact (partial or total), and how widespread the affected product is in the reader's estate.\n- **Change Analysis:** what is new about this vulnerability or how it is exploited, compared with similar ones (for example a new bypass, in-memory exploitation, or effects that survive patching).\n- **Relation to Your Organisation:** exposed, not affected or not yet assessed, and the source of that answer (an asset inventory, a scan, an owner's confirmation)."
+    },
+    {
+     "heading": "Affected Products",
+     "guide": "Every product and version the vendor and the evidence name, with its status as VEX states it: Affected, Not affected (with the reason, for example the vulnerable code is not present or not reachable), Fixed (from which version or update), or Under investigation. Keep a vendor's statement apart from the reader's own validation, and name third-party products built on the affected component.",
+     "table": "| Product | Versions | Status | Fixed in | Source | Notes |\n| --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Exploitation Status and Timeline",
+     "guide": "When the vulnerability became known and how its exploitation developed, oldest first, in UTC: disclosure, the fix, the first public proof of concept, the first reported exploitation, a listing in CISA's Known Exploited Vulnerabilities catalogue (with its due date and required action), and every material change since. Where sources disagree on a date or a count, keep both and say so.",
+     "table": "| Date (UTC) | Event | Reported by | Source |\n| --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Exposure",
+     "guide": "How a reader finds the affected systems in their own estate: the inventory or version checks to run, the configuration conditions that make a system exploitable, how to see which systems are reachable from the internet, and what a scanner or attack surface tool can and cannot tell. A system counts as exposed until it is shown to be fixed or not affected."
+    },
+    {
+     "heading": "Remediation and Verification",
+     "guide": "What closes the way in and how to confirm it, by the remediation types an advisory uses (CSAF):\n\n- **Vendor fix:** the update, and any step it needs to take effect (a restart, a configuration change).\n- **Workaround** and **mitigation:** what reduces the risk until the fix is applied, and what it costs.\n- **No fix available:** isolation, or accepting the risk with the decision recorded.\n\nThen how to verify each one took effect (patch and mitigate, then confirm, after NIST SP 800-40), and what remediation does not fix: an attacker already inside, or stolen credentials, keys or sessions."
+    },
+    {
+     "heading": "Detection and Hunting",
+     "guide": "How to find exploitation, attempted and successful:\n\n- The log sources needed, and whether they are commonly kept long enough.\n- What an attempt looks like, and what shows it succeeded.\n- How far back to search: from the first reported exploitation, not from the disclosure or the fix.\n- Detections that rely on behaviour rather than short-lived indicators, and the order to hunt in.\n\nPut the detection rules themselves in Signatures, and the follow-on techniques in the MITRE ATT&CK Table."
+    },
+    {
+     "heading": "MITRE ATT&CK Table",
+     "guide": "The MITRE ATT&CK tactics and techniques/sub-techniques seen in exploitation and the activity that follows it, starting with initial access (for a public-facing service, T1190). Several unrelated actors may exploit the same vulnerability: use the Attribution column, and leave it empty rather than guess. The D3FEND column includes the corresponding countermeasure technique, if available.",
+     "table": "| Attribution | Tactics | Techniques | Sub Technique | Procedure | D3FEND | Deployed Control |\n| --- | --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Key Intelligence Gaps",
+     "guide": "Brief bullet summary of additional information the CTI team is seeking to further evaluate risk. Call out explicit gaps in understanding and what will change assessment because you don't have information yet."
+    },
+    {
+     "heading": "Malware",
+     "guide": "This table should detail the malware and tools associated with the campaign. The \"Associated Files Hash\" column can include any files related to the tool or malware, e.g., downloader for a memory dropper. The \"Brief Description\" column should provide a short description for context, as well as where the activity falls in the intrusion chain. The first and last reported fields are intended to memorialize the longevity of a particular tool or malware.",
+     "table": "| Attribution | Malicious Tool Name | Hash Type | File Hash | Associated Files Hash | Brief Description | Malware Analysis Report | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Network",
+     "guide": "This table should detail the network indicators associated with the campaign, e.g., domains and IP addresses. The \"Intrusion Phase\" column includes Initial Access, Command and Control, and Exfiltration. The first and last reported fields are intended to memorialize the longevity of a particular network artifact, providing additional insight into trends in malicious behavior. Write every indicator defanged.",
+     "table": "| Attribution | Network Artifact | Details | Intrusion Phase | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "System Artifacts",
+     "guide": "This table should detail any unique artifacts associated with the campaign that could be observed on a host, e.g., processes, DLLs, registry keys. The first and last reported fields are intended to memorialize the longevity of a particular system artifact, providing additional insight into trends in malicious behavior.",
+     "table": "| Attribution | Host Artifact | Type | Details | Tactic | First Reported | Last Reported |\n| --- | --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Common Vulnerabilities and Exposures (CVEs)",
+     "guide": "CVEs associated with the campaign. The date reported field is designed to capture the date when the CVE became public knowledge. To adequately fill out this table, it may require information from other internal teams.",
+     "table": "| Attribution | CVE Number | CVSS Score | Patch Available (Y/N) | Other Remediation | Date Reported | Patch Applied (Y/N/UNK/NA) |\n| --- | --- | --- | --- | --- | --- | --- |",
+     "reference": true
+    },
+    {
+     "heading": "Signatures",
+     "guide": "This section should include detections (e.g., YARA signatures) that correspond to the malware or malicious activity associated with the campaign.",
+     "reference": true
+    },
+    {
+     "heading": "Probability Matrix",
+     "guide": "We recommend that analysts properly express and explain uncertainties associated with major analytic judgments.",
+     "table": "| Almost no chance | Very unlikely | Unlikely | Roughly even chance | Likely | Very likely | Almost certain(ly) |\n| --- | --- | --- | --- | --- | --- | --- |\n| 01–05% | 05–20% | 20–45% | 45–55% | 55–80% | 80–95% | 95–99% |",
+     "reference": true
+    },
+    {
+     "heading": "Intelligence Requirements",
+     "guide": "Brief citation of CTI requirement(s) addressed by this report.",
+     "reference": true
+    },
+    {
+     "heading": "Feedback",
+     "guide": "Provide a point of contact (e.g., an email address) for customer feedback on the published CTI report, such as whether the report addressed the customers' Intelligence Requirements, how the report could be more actionable, additional Intelligence Requirement questions to answer, etc.",
+     "reference": true
+    }
+   ],
+   "pirs": [
+    "Affected and unaffected products and versions",
+    "Exploitation status and timeline",
+    "Evidence that separates an attempt from a successful exploitation",
+    "IOC enrichment",
+    "Prioritisation: exploitation, automatable, technical impact, prevalence",
+    "Remediations, workarounds and how to verify them",
+    "Post-exploitation behaviour, malware and tools",
+    "Log sources needed and how far back to search"
+   ],
+   "pirSections": [
+    [
+     "Affected Products",
+     "Exposure"
+    ],
+    [
+     "Exploitation Status and Timeline"
+    ],
+    [
+     "Detection and Hunting"
+    ],
+    [
+     "Network",
+     "System Artifacts"
+    ],
+    [
+     "Assessment"
+    ],
+    [
+     "Remediation and Verification"
+    ],
+    [
+     "MITRE ATT&CK Table",
+     "Malware"
+    ],
+    [
+     "Detection and Hunting"
+    ]
+   ],
+   "group": "subject"
   }
  ]
 }

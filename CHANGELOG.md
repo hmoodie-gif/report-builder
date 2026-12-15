@@ -4,6 +4,9 @@ All notable changes to Report Builder are listed here, newest first. The format 
 
 ## [Unreleased]
 
+### Added
+- A third group of built-in blueprints, **By subject**, with one blueprint, **Vulnerability exploitation**, for a vulnerability under exploitation: who is exposed (Affected Products with VEX status, Exposure), what to fix and how to confirm it (Remediation and Verification), how to tell an attempt from a compromise (Detection and Hunting), the exploitation timeline with KEV fields, SSVC prioritisation in the Assessment, and the shared CTI Blueprints indicator tables. Each of its eight questions is linked to the sections that answer it. Written for the builder in the CTI Blueprints shape after OASIS CSAF 2.0, CISA's VEX minimum requirements, SSVC, the CISA KEV catalogue and NIST SP 800-40, which the group's credit names.
+
 ## [1.1.0] - 2026-12-15
 
 Publishing and sources: a report leaves the builder as Markdown, one HTML file, a Word document or a print, with its indicators made safe; a source comes in from a link or a PDF; and blueprints give a draft its shape. One version number for the builder (`VERSION`), the Claude plugin and the MCP App and ChatGPT plugin (`mcp/package.json`).

@@ -79,6 +79,13 @@ docs/release/licences.md in the source repository.
    assessment, Tactical advisory, Technical note) are this project's own
    work, are not taken from CTI Blueprints, and are licensed with the rest
    of the project.
+   The blueprint in the "By subject" group (Vulnerability exploitation) is
+   this project's own work, written in the CTI Blueprints shape and reusing
+   their shared sections and tables named above. Its structure follows
+   public standards it does not copy: OASIS CSAF 2.0 (ISO/IEC 20153),
+   CISA's VEX minimum requirements, SSVC (CISA, CERT/CC), the CISA Known
+   Exploited Vulnerabilities catalogue and NIST SP 800-40 Rev. 4. It is not
+   endorsed by any of them.
 
 6. Development tools (not shipped in any install)
    esbuild (Copyright (c) 2020 Evan Wallace, MIT License), @anthropic-ai/mcpb

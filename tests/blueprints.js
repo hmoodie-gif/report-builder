@@ -8,9 +8,9 @@
   const change = (el, v) => { if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); };
   const run = async () => {
     await wait(500);
-    const inGroup = g => BP.blueprints.filter(b => b.group === g), CTI = inGroup('cti'), STARTERS = inGroup('audience'), labels = bpGroups().map(g => g.label);
-    ok('the built-in blueprints come in two groups: CTI Blueprints, then By audience', labels.join('|') === 'CTI Blueprints|By audience' && CTI.length + STARTERS.length === BP.blueprints.length
-      && bpGroups().map(g => g.list.map(b => b.id).join()).join('|') === [CTI, STARTERS].map(l => l.map(b => b.id).join()).join('|'), JSON.stringify(bpGroups().map(g => [g.label, g.list.length])));
+    const inGroup = g => BP.blueprints.filter(b => b.group === g), CTI = inGroup('cti'), STARTERS = inGroup('audience'), SUBJECT = inGroup('subject'), labels = bpGroups().map(g => g.label);
+    ok('the built-in blueprints come in three groups: CTI Blueprints, By audience, then By subject', labels.join('|') === 'CTI Blueprints|By audience|By subject' && CTI.length + STARTERS.length + SUBJECT.length === BP.blueprints.length
+      && bpGroups().map(g => g.list.map(b => b.id).join()).join('|') === [CTI, STARTERS, SUBJECT].map(l => l.map(b => b.id).join()).join('|'), JSON.stringify(bpGroups().map(g => [g.label, g.list.length])));
     ok('the CTI Blueprints, each with use cases, questions and sections', CTI.map(b => b.id).join() === 'executive,campaign,intrusion,threat-actor'
       && BP.blueprints.every(b => b.uses.length && b.pirs.length && b.sections.length >= 6 && b.sections.some(s => s.required)), BP.blueprints.map(b => b.id).join());
     ok('the starters by audience: Strategic, Operational, Tactical and Technical, each for one audience of the Framework\'s list', STARTERS.map(b => b.audience.split(' ')[0]).join() === 'Strategic,Operational,Tactical,Technical'
@@ -18,6 +18,12 @@
     ok('each starter has three to five questions and the four authoring rules', STARTERS.every(b => b.pirs.length >= 3 && b.pirs.length <= 5 && ['length', 'include', 'exclude', 'actions'].every(k => b.rules && b.rules[k])), JSON.stringify(STARTERS.map(b => [b.id, b.pirs.length, Object.keys(b.rules || {})])));
     ok('How to use names the starter set: every starter by audience, in the Sections chapter', STARTERS.length > 0 && STARTERS.every(b => (HX_CHAPTERS.find(c => c.id === 'sections') || {body: ''}).body.includes(`<dt>${b.name}</dt>`)) && /By audience/.test(HX_CHAPTERS.find(c => c.id === 'sections').body));
     ok('the credit to MITRE is on the CTI Blueprints group only', /MITRE/.test(BP.about) && /cti-blueprints/.test(bpGroups()[0].source) && /MITRE/.test(bpGroups()[0].from) && !/MITRE|CTI Blueprints/.test(bpGroups()[1].from + bpGroups()[1].credit), JSON.stringify(BP.groups));
+    ok('By subject: Vulnerability exploitation, crediting the standards it follows and the CTI Blueprints tables it reuses, with no claim to be from MITRE', SUBJECT.map(b => b.id).join() === 'vulnerability'
+      && ['CSAF', 'VEX', 'SSVC', 'KEV', '800-40'].every(w => bpGroups()[2].credit.includes(w) && bpGroups()[2].from.includes(w)) && /CTI Blueprints/.test(bpGroups()[2].credit) && !/MITRE/.test(bpGroups()[2].from + bpGroups()[2].credit) && /^https:\/\//.test(bpGroups()[2].source), JSON.stringify(BP.groups[2]));
+    const vb = bpGet('vulnerability');
+    ok('the vulnerability blueprint: exposure, remediation and detection sections, the VEX status table, the shared IOC tables, and each question linked to its sections',
+      ['Exposure', 'Remediation and Verification', 'Detection and Hunting', 'Affected Products', 'Network', 'System Artifacts', 'Signatures'].every(h => vb.sections.some(x => x.heading === h))
+      && /Not affected/.test(vb.sections.find(x => x.heading === 'Affected Products').guide) && vb.pirs.length === 8 && vb.pirSections.length === 8 && vb.sections.some(s => s.required), JSON.stringify(vb.sections.map(x => x.heading)));
     { // a built-in blueprint that names no known group is never hidden: it is listed last, under "Other" (or "Built-in" when there are no groups at all)
       const a = {id: 'a', group: 'g1'}, b = {id: 'b', group: 'nowhere'}, c = {id: 'c'}, g1 = {id: 'g1', label: 'One', source: 'javascript:alert(1)'};
       const some = bpGroupsOf([b, a, c], [g1, {id: 'empty', label: 'Empty'}, {label: 'no id'}, null]), none = bpGroupsOf([a, b], 'not a list');
@@ -57,9 +63,9 @@
 
     // the This draft panel lists the built-in blueprints in their two groups
     const og = [...$('[data-do="blueprint"]').querySelectorAll('optgroup')];
-    ok('This draft: the blueprint list has the two groups, every built-in in its group', og.map(g => g.label).join('|') === 'CTI Blueprints|By audience'
-      && og.map(g => [...g.querySelectorAll('option')].map(o => o.value).join()).join('|') === [CTI, STARTERS].map(l => l.map(b => b.id).join()).join('|'), og.map(g => g.label + ':' + g.querySelectorAll('option').length).join());
-    ok('This draft: the credit names MITRE for the CTI Blueprints group and says the By audience ones are the builder\'s own', /CTI Blueprints.*MITRE/.test($('.do-credit').textContent) && /By audience/.test($('.do-credit').textContent) && $$('.do-credit a').length === 1, $('.do-credit').textContent);
+    ok('This draft: the blueprint list has the three groups, every built-in in its group', og.map(g => g.label).join('|') === 'CTI Blueprints|By audience|By subject'
+      && og.map(g => [...g.querySelectorAll('option')].map(o => o.value).join()).join('|') === [CTI, STARTERS, SUBJECT].map(l => l.map(b => b.id).join()).join('|'), og.map(g => g.label + ':' + g.querySelectorAll('option').length).join());
+    ok('This draft: the credit names MITRE for the CTI Blueprints group and says the By audience ones are the builder\'s own', /CTI Blueprints.*MITRE/.test($('.do-credit').textContent) && /By audience/.test($('.do-credit').textContent) && /By subject.*CSAF/.test($('.do-credit').textContent) && $$('.do-credit a').length === 2, $('.do-credit').textContent);
     // pick a blueprint for this draft: audience and format follow, questions appear, its sections can be added
     change($('[data-do="blueprint"]'), 'executive'); await tick();
     ok('a blueprint on the draft: its audience and format, its questions', doFor().blueprint === 'executive' && draftAudience() === 'Strategic (board, executives)' && $$('[data-do-pir]').length === bpGet('executive').pirs.length, JSON.stringify(doFor()));
@@ -82,8 +88,8 @@
     // New draft, From a blueprint
     $('[data-act="draft-new"]').click(); await tick();
     ok('the New draft menu lists every built-in blueprint, under its group', $$('.pop [data-act="draft-new-bp"]').length === BP.blueprints.length
-      && $$('.pop .pop-sub').map(p => p.textContent).join('|') === 'From a blueprint (CTI Blueprints)|From a blueprint (By audience)'
-      && $$('.pop .pop-sub, .pop [data-act="draft-new-bp"]').map(e => e.dataset.bp || '#').join() === ['#', ...CTI.map(b => b.id), '#', ...STARTERS.map(b => b.id)].join(), $$('.pop .pop-sub').map(p => p.textContent).join('|'));
+      && $$('.pop .pop-sub').map(p => p.textContent).join('|') === 'From a blueprint (CTI Blueprints)|From a blueprint (By audience)|From a blueprint (By subject)'
+      && $$('.pop .pop-sub, .pop [data-act="draft-new-bp"]').map(e => e.dataset.bp || '#').join() === ['#', ...CTI.map(b => b.id), '#', ...STARTERS.map(b => b.id), '#', ...SUBJECT.map(b => b.id)].join(), $$('.pop .pop-sub').map(p => p.textContent).join('|'));
     $('.pop [data-act="draft-new-bp"][data-bp="campaign"]').click();
     await until(() => drafts.active !== 'main' && doFor().blueprint === 'campaign');
     ok('a new draft from the Campaign blueprint: its sections, following it, the IOC tables in place', doFor().blueprint === 'campaign' && state.sections.length === bpGet('campaign').sections.length
