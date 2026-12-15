@@ -1,6 +1,6 @@
 {
   "name": "tia-report-builder-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "The TIA report builder as an MCP App: a local stdio MCP server that opens a report's builder inside Claude.",
   "main": "server.js",
@@ -11,7 +11,7 @@
     "build": "node build.js",
     "prepare": "node build.js",
     "pretest": "node build.js",
-    "test": "node --test --test-concurrency=1 test/server.test.js test/config.test.js test/bundle.test.js test/draft-tools.test.js test/export.test.js test/browser.test.js test/host.test.js test/suggestions.test.js test/browser-export.test.js test/card-view.test.js test/offline.test.js test/openai-plugin.test.js test/openai.test.js test/user-requests.test.js test/source-tools.test.js",
+    "test": "node --test --test-concurrency=1 test/server.test.js test/config.test.js test/bundle.test.js test/draft-tools.test.js test/export.test.js test/browser.test.js test/host.test.js test/suggestions.test.js test/browser-export.test.js test/card-view.test.js test/offline.test.js test/openai-plugin.test.js test/openai.test.js test/user-requests.test.js test/source-tools.test.js test/export-module.test.js test/export-html.test.js test/source-fetch.test.js test/source-pdf.test.js test/docx.test.js test/export-tool.test.js test/question-check.test.js",
     "start": "node server.js",
     "pack": "node pack.js",
     "test:bundle": "node pack.js && node --test test/bundle.test.js",
@@ -22,6 +22,7 @@
     "@modelcontextprotocol/core": "2.4.0",
     "@modelcontextprotocol/ext-apps": "2.1.0",
     "@modelcontextprotocol/server": "2.4.0",
+    "pdfjs-dist": "6.5.438",
     "zod": "4.6.7"
   },
   "devDependencies": {

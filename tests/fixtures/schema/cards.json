@@ -1207,6 +1207,123 @@
     "cites": []
    },
    "codes": []
+  },
+  {
+   "name": "graded: confidence and reliability",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "confidence": "high",
+    "reliability": {
+     "source": "B",
+     "info": "2"
+    }
+   },
+   "codes": []
+  },
+  {
+   "name": "graded: source reliability alone",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "reliability": {
+     "source": "F"
+    }
+   },
+   "codes": []
+  },
+  {
+   "name": "graded: an empty reliability",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "confidence": "low",
+    "reliability": {}
+   },
+   "codes": []
+  },
+  {
+   "name": "confidence not on the scale",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "confidence": "certain"
+   },
+   "codes": [
+    "grading:confidence"
+   ]
+  },
+  {
+   "name": "confidence not text",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "confidence": 3
+   },
+   "codes": [
+    "grading:confidence"
+   ]
+  },
+  {
+   "name": "reliability not an object",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "reliability": "B2"
+   },
+   "codes": [
+    "grading:reliability"
+   ]
+  },
+  {
+   "name": "reliability with an unknown source grade",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "reliability": {
+     "source": "G",
+     "info": "2"
+    }
+   },
+   "codes": [
+    "grading:reliability"
+   ]
+  },
+  {
+   "name": "reliability with a number for info",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "reliability": {
+     "source": "B",
+     "info": 2
+    }
+   },
+   "codes": [
+    "grading:reliability"
+   ]
+  },
+  {
+   "name": "a pack's own confidence and reliability fields, kept from before grading",
+   "doc": {
+    "id": "F-01",
+    "type": "finding",
+    "title": "A finding",
+    "confidence": "Confirmed",
+    "reliability": "B2"
+   },
+   "codes": [
+    "grading:confidence",
+    "grading:reliability"
+   ]
   }
  ]
 }

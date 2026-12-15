@@ -52,7 +52,7 @@ async function readPage(c, report){
 
 test('the bundle validates and holds what the server needs, laid out as in the repo', {skip}, () => {
   assert.ok(mcpb.validateManifest(path.join(ext, 'manifest.json')), 'official manifest validation');
-  for (const f of ['mcp/server.js', 'mcp/lib/app.js', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js',
+  for (const f of ['mcp/server.js', 'mcp/lib/app.js', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js', 'lib/export.js', 'lib/docx.js', 'mcp/lib/export-input.js',
     'packs/base/dist/report-builder.html', 'mcp/node_modules/@modelcontextprotocol/server/package.json', 'mcp/node_modules/zod/package.json', 'LICENSE', 'NOTICE'])
     assert.ok(fs.existsSync(path.join(ext, f)), f);
   for (const f of ['mcp/test', 'mcp/bridge', 'mcp/node_modules/esbuild', 'mcp/node_modules/@anthropic-ai'])
@@ -85,6 +85,27 @@ test('settings left empty: standalone reports in Documents/Report Builder on the
     assert.equal(await readPage(client, 'first-report'), fs.readFileSync(path.join(ext, 'packs', 'base', 'dist', 'report-builder.html'), 'utf8'), 'the bundled page');
     value(await call(client, 'rb_db_set', {report: 'first-report', path: 'drafts/main', data: {sections: []}}));
     assert.ok(fs.readdirSync(store, {recursive: true}).some(f => String(f).endsWith('.json')), 'a draft written under builder/store');
+  } finally { await client.close(); }
+});
+
+test('the bundle reads a PDF: pdf.js is in it for text only, without its drawing package', {skip}, async t => {
+  const {makePdf} = await import('./pdf-fixture.js');
+  const pj = path.join(ext, 'mcp', 'node_modules', 'pdfjs-dist');
+  for (const f of ['package.json', 'LICENSE', 'legacy/build/pdf.min.mjs', 'legacy/build/pdf.worker.min.mjs', 'cmaps/UniJIS-UTF16-H.bcmap', 'cmaps/LICENSE']) assert.ok(fs.existsSync(path.join(pj, f)), f);
+  for (const f of ['build', 'web', 'wasm', 'standard_fonts', 'image_decoders', 'types', 'legacy/build/pdf.mjs', 'legacy/build/pdf.sandbox.min.mjs']) assert.ok(!fs.existsSync(path.join(pj, f)), f + ' is left out');
+  assert.ok(!fs.existsSync(path.join(ext, 'mcp', 'node_modules', '@napi-rs')), 'no native canvas package');
+  assert.ok(fs.existsSync(path.join(ext, 'mcp', 'lib', 'pdf-worker.js')));
+  if (!(await import('../lib/pdf-source.js')).canReadPdf()) return t.skip('the files are there; reading a PDF needs Node.js 22.13 or later');
+  const pdf = path.join(root, 'A report.pdf');
+  fs.writeFileSync(pdf, makePdf([['Cover'], null, ['The loader reached 40 hosts.']], {title: 'Bundled copy', author: 'ACME'}));
+  const {client} = await start({});
+  try {
+    await call(client, 'open_report', {report: 'pdf-report', create: true});
+    const r = await call(client, 'add_source_from_pdf', {report: 'pdf-report', path: pdf, key: 'acme-bundled-2026'});
+    assert.ok(!r.isError, r.content[0].text);
+    assert.equal(r.structuredContent.pages, 3); assert.deepEqual(r.structuredContent.no_text_pages, [2]);
+    const text = JSON.parse(fs.readFileSync(path.join(docs, 'Report Builder', 'pdf-report', 'builder', 'store', 'sourcetext', 'acme-bundled-2026.json'), 'utf8')).text;
+    assert.equal(text, '<!-- page: 1 -->\n\nCover\n\n<!-- page: 2 | no text -->\n\n<!-- page: 3 -->\n\nThe loader reached 40 hosts.\n');
   } finally { await client.close(); }
 });
 

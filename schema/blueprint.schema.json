@@ -1,0 +1,167 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://raw.githubusercontent.com/hmoodie-gif/report-builder/main/schema/blueprint.schema.json",
+ "title": "Report Builder blueprint",
+ "description": "One of a report's own blueprints, a blueprints/<id> document (DATA-MODEL.md, \"Blueprints\"), and the blueprint file that Export blueprint writes and Import blueprint reads: the same document as JSON. This file is the published contract (schema/). The page's reader (bpSanitize in engine/template.html) follows the same rules: a document that breaks a required rule here (not an object, no name, no list of sections, an id that is not a blueprint id, a newer format) is refused with the reason; anything else that does not fit is dropped or shortened and the blueprint still shows (a section without a heading, a table that is not a Markdown table, text past its limit, a field not listed here). Every text is shown as text, never as HTML; guide is Markdown. Lengths count characters as JavaScript does (UTF-16 code units).",
+ "type": "object",
+ "required": [
+  "name",
+  "sections"
+ ],
+ "properties": {
+  "v": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1,
+   "description": "Format version of blueprints/*; missing means 1. A blueprint from a newer builder is not read."
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^u-[a-z0-9](?:[a-z0-9-]{0,36}[a-z0-9])?$",
+   "description": "The blueprint's id: \"u-\" then 1 to 38 lower-case letters, digits or \"-\", so it never takes a built-in blueprint's id. In the database the document id is used and this field repeats it. A file without one gets an id made from its name on import."
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120,
+   "pattern": "\\S",
+   "description": "Shown wherever blueprints are offered. One line."
+  },
+  "audience": {
+   "type": "string",
+   "maxLength": 300,
+   "description": "The audience a draft takes when it starts from the blueprint."
+  },
+  "format": {
+   "type": "string",
+   "maxLength": 300,
+   "description": "The format a draft takes when it starts from the blueprint."
+  },
+  "about": {
+   "type": "string",
+   "maxLength": 600,
+   "description": "One or two sentences on what the blueprint is for."
+  },
+  "pirs": {
+   "type": "array",
+   "maxItems": 60,
+   "items": {
+    "type": "string",
+    "maxLength": 400,
+    "description": "One question, on one line."
+   },
+   "description": "The questions a report of this kind must answer. A draft ticks them by position."
+  },
+  "pirSections": {
+   "type": "array",
+   "maxItems": 60,
+   "items": {
+    "type": "array",
+    "maxItems": 20,
+    "uniqueItems": true,
+    "items": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "The heading of one of this blueprint's sections."
+    },
+    "description": "The sections meant to answer one question. Empty: the question is not linked to a section."
+   },
+   "description": "For each question in `pirs`, by position, the headings of the sections meant to answer it. Optional: a blueprint without it has no question linked. A heading that names no section of the blueprint is dropped. A draft that follows the blueprint shows each question as answered (every linked section has something in the report), open or not linked."
+  },
+  "sections": {
+   "type": "array",
+   "maxItems": 60,
+   "description": "The sections in order. A draft section follows one through fw = bp.<id>.<n>, n counted from 1.",
+   "items": {
+    "type": "object",
+    "required": [
+     "heading"
+    ],
+    "properties": {
+     "heading": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S",
+      "description": "The section's title in a draft."
+     },
+     "guide": {
+      "type": "string",
+      "maxLength": 8000,
+      "description": "Guidance for the writer, as Markdown. Shown in Build, never exported."
+     },
+     "required": {
+      "type": "boolean",
+      "description": "The blueprint marks the section as required. Missing means false."
+     },
+     "table": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "A Markdown table the section starts with (a heading row, then a separator row)."
+     }
+    }
+   }
+  },
+  "rules": {
+   "type": "object",
+   "description": "Authoring rules for the whole report.",
+   "properties": {
+    "length": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "The length target, one line."
+    },
+    "include": {
+     "type": "string",
+     "maxLength": 2000,
+     "description": "What to include."
+    },
+    "exclude": {
+     "type": "string",
+     "maxLength": 2000,
+     "description": "What to leave out."
+    },
+    "actions": {
+     "type": "string",
+     "maxLength": 2000,
+     "description": "How reader actions are worded."
+    }
+   }
+  },
+  "uses": {
+   "type": "array",
+   "maxItems": 12,
+   "description": "Optional use cases, as the built-in blueprints have.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "audience": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Who uses the report."
+     },
+     "decisions": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "The decisions it supports."
+     },
+     "data": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+       "type": "string",
+       "maxLength": 300,
+       "description": "A decision-enabling data point."
+      }
+     }
+    }
+   }
+  },
+  "updatedAt": {
+   "type": "string",
+   "maxLength": 40,
+   "description": "When it was last saved (ISO 8601)."
+  }
+ }
+}

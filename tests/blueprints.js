@@ -8,9 +8,22 @@
   const change = (el, v) => { if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); };
   const run = async () => {
     await wait(500);
-    ok('four blueprints, each with use cases, questions and sections', BP.blueprints.map(b => b.id).join() === 'executive,campaign,intrusion,threat-actor'
+    const inGroup = g => BP.blueprints.filter(b => b.group === g), CTI = inGroup('cti'), STARTERS = inGroup('audience'), labels = bpGroups().map(g => g.label);
+    ok('the built-in blueprints come in two groups: CTI Blueprints, then By audience', labels.join('|') === 'CTI Blueprints|By audience' && CTI.length + STARTERS.length === BP.blueprints.length
+      && bpGroups().map(g => g.list.map(b => b.id).join()).join('|') === [CTI, STARTERS].map(l => l.map(b => b.id).join()).join('|'), JSON.stringify(bpGroups().map(g => [g.label, g.list.length])));
+    ok('the CTI Blueprints, each with use cases, questions and sections', CTI.map(b => b.id).join() === 'executive,campaign,intrusion,threat-actor'
       && BP.blueprints.every(b => b.uses.length && b.pirs.length && b.sections.length >= 6 && b.sections.some(s => s.required)), BP.blueprints.map(b => b.id).join());
-    ok('the blueprints credit CTI Blueprints', /MITRE/.test(BP.about) && /cti-blueprints/.test(BP.source));
+    ok('the starters by audience: Strategic, Operational, Tactical and Technical, each for one audience of the Framework\'s list', STARTERS.map(b => b.audience.split(' ')[0]).join() === 'Strategic,Operational,Tactical,Technical'
+      && STARTERS.every(b => PL_AUDIENCE.includes(b.audience) && PL_FORMATS.includes(b.format)), STARTERS.map(b => b.audience).join());
+    ok('each starter has three to five questions and the four authoring rules', STARTERS.every(b => b.pirs.length >= 3 && b.pirs.length <= 5 && ['length', 'include', 'exclude', 'actions'].every(k => b.rules && b.rules[k])), JSON.stringify(STARTERS.map(b => [b.id, b.pirs.length, Object.keys(b.rules || {})])));
+    ok('How to use names the starter set: every starter by audience, in the Sections chapter', STARTERS.length > 0 && STARTERS.every(b => (HX_CHAPTERS.find(c => c.id === 'sections') || {body: ''}).body.includes(`<dt>${b.name}</dt>`)) && /By audience/.test(HX_CHAPTERS.find(c => c.id === 'sections').body));
+    ok('the credit to MITRE is on the CTI Blueprints group only', /MITRE/.test(BP.about) && /cti-blueprints/.test(bpGroups()[0].source) && /MITRE/.test(bpGroups()[0].from) && !/MITRE|CTI Blueprints/.test(bpGroups()[1].from + bpGroups()[1].credit), JSON.stringify(BP.groups));
+    { // a built-in blueprint that names no known group is never hidden: it is listed last, under "Other" (or "Built-in" when there are no groups at all)
+      const a = {id: 'a', group: 'g1'}, b = {id: 'b', group: 'nowhere'}, c = {id: 'c'}, g1 = {id: 'g1', label: 'One', source: 'javascript:alert(1)'};
+      const some = bpGroupsOf([b, a, c], [g1, {id: 'empty', label: 'Empty'}, {label: 'no id'}, null]), none = bpGroupsOf([a, b], 'not a list');
+      ok('a blueprint with no known group is listed last under "Other"; an empty group is left out', some.map(g => `${g.label}:${g.list.map(x => x.id).join('+')}`).join('|') === 'One:a|Other:b+c' && some[1].id === '' && some[0].source === '', JSON.stringify(some));
+      ok('with no groups at all, every blueprint is under "Built-in"', none.length === 1 && none[0].label === 'Built-in' && none[0].list.length === 2, JSON.stringify(none));
+    }
 
     // plain export is unchanged; For publication adds the front matter and the two appendices
     let md = toMarkdown();
@@ -42,6 +55,11 @@
     pm = toMarkdown(exportModel({pub: true}));
     ok('publication follows the settings: suffix, mark, date; Evidence off', pm.startsWith('# Blueprint report: For the SOC') && /\*\*Handling:\*\* TLP:CLEAR/.test(pm) && /\*\*Information current as of:\*\* .*2026/.test(pm) && !/## Evidence/.test(pm) && /Sources as accessed on or before/.test(pm), pm.slice(0, 400));
 
+    // the This draft panel lists the built-in blueprints in their two groups
+    const og = [...$('[data-do="blueprint"]').querySelectorAll('optgroup')];
+    ok('This draft: the blueprint list has the two groups, every built-in in its group', og.map(g => g.label).join('|') === 'CTI Blueprints|By audience'
+      && og.map(g => [...g.querySelectorAll('option')].map(o => o.value).join()).join('|') === [CTI, STARTERS].map(l => l.map(b => b.id).join()).join('|'), og.map(g => g.label + ':' + g.querySelectorAll('option').length).join());
+    ok('This draft: the credit names MITRE for the CTI Blueprints group and says the By audience ones are the builder\'s own', /CTI Blueprints.*MITRE/.test($('.do-credit').textContent) && /By audience/.test($('.do-credit').textContent) && $$('.do-credit a').length === 1, $('.do-credit').textContent);
     // pick a blueprint for this draft: audience and format follow, questions appear, its sections can be added
     change($('[data-do="blueprint"]'), 'executive'); await tick();
     ok('a blueprint on the draft: its audience and format, its questions', doFor().blueprint === 'executive' && draftAudience() === 'Strategic (board, executives)' && $$('[data-do-pir]').length === bpGet('executive').pirs.length, JSON.stringify(doFor()));
@@ -63,7 +81,9 @@
 
     // New draft, From a blueprint
     $('[data-act="draft-new"]').click(); await tick();
-    ok('the New draft menu lists the four blueprints', $$('.pop [data-act="draft-new-bp"]').length === 4);
+    ok('the New draft menu lists every built-in blueprint, under its group', $$('.pop [data-act="draft-new-bp"]').length === BP.blueprints.length
+      && $$('.pop .pop-sub').map(p => p.textContent).join('|') === 'From a blueprint (CTI Blueprints)|From a blueprint (By audience)'
+      && $$('.pop .pop-sub, .pop [data-act="draft-new-bp"]').map(e => e.dataset.bp || '#').join() === ['#', ...CTI.map(b => b.id), '#', ...STARTERS.map(b => b.id)].join(), $$('.pop .pop-sub').map(p => p.textContent).join('|'));
     $('.pop [data-act="draft-new-bp"][data-bp="campaign"]').click();
     await until(() => drafts.active !== 'main' && doFor().blueprint === 'campaign');
     ok('a new draft from the Campaign blueprint: its sections, following it, the IOC tables in place', doFor().blueprint === 'campaign' && state.sections.length === bpGet('campaign').sections.length
@@ -71,6 +91,26 @@
     ok('the new draft has its own audience; the first keeps its settings', draftAudience() === 'Tactical (SOC, detection engineers)' && doFor('main').blueprint === 'executive' && doFor('main').pub.marking === 'TLP:CLEAR');
     await until(() => (__db.docs.get('drafts/' + drafts.active) || {}).sections);
     ok('the draft is saved with its sections', ((__db.docs.get('drafts/' + drafts.active) || {}).sections || []).length === bpGet('campaign').sections.length);
+
+    // a draft started from each starter by audience: its sections in order, each following the starter, with its guidance and the authoring rules in Build
+    for (const b of STARTERS){
+      const was = drafts.active;
+      ui.tab = 'build'; render(); await until(() => !!$('[data-act="draft-new"]'));
+      $('[data-act="draft-new"]').click(); await until(() => !!$(`.pop [data-act="draft-new-bp"][data-bp="${b.id}"]`));
+      $(`.pop [data-act="draft-new-bp"][data-bp="${b.id}"]`).click();
+      await until(() => drafts.active !== was && doFor().blueprint === b.id);
+      ok(`a new draft from the ${b.name} starter: its sections in order, following it, its audience and format`, doFor().blueprint === b.id && state.sections.map(s => s.title).join('|') === b.sections.map(x => x.heading).join('|')
+        && state.sections.every((s, i) => s.fw === `bp.${b.id}.${i + 1}`) && draftAudience() === b.audience && draftFormat() === b.format, JSON.stringify([doFor(), state.sections.map(s => [s.title, s.fw])]));
+      ui.tab = 'build'; render(); await until(() => $$('.bp-guide').length === b.sections.length);
+      const gs = $$('.bp-guide'), flat = t => t.replace(/[^a-z0-9]+/gi, ' ').trim(), first = x => flat(x.guide.split('\n')[0]);
+      ok(`${b.name}: every section shows its guidance, and the required ones say so`, gs.length === b.sections.length && b.sections.every((x, i) => flat(gs[i].textContent).includes(first(x)) && gs[i].textContent.includes(`${b.name}: ${x.heading}`) && !!gs[i].querySelector('.cov-pill') === !!x.required),
+        gs.length + ' ' + (gs[0] ? gs[0].textContent.slice(0, 200) : ''));
+      ok(`${b.name}: the authoring rules show with the guidance, and nothing credits MITRE`, gs.length > 0 && gs.every(g => g.querySelector('.bp-rules') && /Length/.test(g.querySelector('.bp-rules').textContent) && g.querySelector('.bp-rules').textContent.includes(b.rules.length) && /Reader actions/.test(g.querySelector('.bp-rules').textContent)
+        && !/MITRE|CTI Blueprints/.test(g.textContent)), gs[0] ? gs[0].textContent.slice(-300) : '');
+      ok(`${b.name}: a section with a table starts with it; the guidance is never in the export`, b.sections.every((x, i) => !x.table || ((state.sections[i] || {elements: []}).elements[0] || {}).kind === 'table') && !toMarkdown(exportModel({pub: true})).includes(b.rules.length), toMarkdown().slice(0, 200));
+      ui.tab = 'plan'; ui.doOpen = true; render(); await until(() => $$('[data-do-pir]').length === b.pirs.length);
+      ok(`${b.name}: This draft shows its questions and its rules`, $$('[data-do-pir]').length === b.pirs.length && $('[data-do="blueprint"]').value === b.id && ($('.do-panel .ubp-rules') || {textContent: ''}).textContent.includes(b.rules.actions), ($('.do-panel .ubp-rules') || {textContent: 'no rules'}).textContent.slice(0, 200));
+    }
 
     // untrusted settings are cleaned
     await until(() => !doSync.pending && !doSync.writing);

@@ -105,6 +105,8 @@ HX_CHAPTERS.push({id: 'evidence', grp: 'evidence', n: '7', nav: 'Bring in eviden
     cap: 'The Library of the AI Attack Framework report: 341 cards from 40 sources. New cards appear here as Claude writes them.'}],
   body: `<h3>When a quote fails the check</h3>
     <p>The card is still written, with a flag and a "Quote check" fact that says what did not match, and Claude tells you which cards to look at. The check compares the words and their order: case, punctuation, quote marks, dashes and spacing are forgiven. Open each flagged card, compare it with the source, and fix or remove it yourself.</p>
+    <h3>Pick a passage yourself</h3>
+    <p>In the Library, switch to <b>Sources</b> and press <b>Read</b> on a source: its text opens in the panel under its page or section headings. Select a passage and press <b>Make a quote card</b>; the card form opens with the quote, its location and its citation filled in. Where the builder runs with its own server (the MCP App and the ChatGPT plugin), <b>Add from a URL</b> fetches a web page and keeps its text as a source. It connects to the page directly and does not use a proxy; where the web is reached only through one, paste the text instead. <b>Add from a PDF</b> reads a PDF you choose and keeps its text page by page, so a passage you pick is cited by its page; only the text is kept, never the file, and a scanned page with no text layer is marked as having none.</p>
     <h3>Evidence already in files?</h3>
     <p>If your evidence already sits in registers, CSV files or a folder of marked-up sources, load it with code instead of card by card: see <b>For builders</b> at the end of this guide.</p>`,
   dos: ['Give Claude the source itself: the PDF, the link or the full text. Quotes are checked against that text and nothing else.', 'Load a few sources at a time, and read the table of cards Claude replies with.', 'Keep page numbers: <code>p. N</code> for a paged source, <code>§N</code> or the heading for a web page.', 'Open every flagged card before you use it.', 'Make one card per CVE, with a score only if the source gives one.'],
@@ -214,7 +216,21 @@ HX_CHAPTERS.push({id: 'sections', grp: 'framework', n: '4', nav: 'Sections', kic
       <div class="hx-field"><dt>Questions</dt><dd>Questions to answer pinned to this plan in Why / Hypothesis show here, to help build the section out.</dd></div>
     </dl>
     <h3>Met, Partly, Missing</h3>
-    <p>On the Build tab every section of a draft can follow one section plan (the "Follow a section plan" menu at the top of the section). Its badge reads <b>Met</b> when every step of the plan is done, <b>Partly</b> when some are, and <b>Missing</b> when none are. Evidence steps tick themselves when the wanted cards are on the section. It is worked out in the page as you write, with no Claude involved.</p>`,
+    <p>On the Build tab every section of a draft can follow one section plan (the "Follow a section plan" menu at the top of the section). Its badge reads <b>Met</b> when every step of the plan is done, <b>Partly</b> when some are, and <b>Missing</b> when none are. Evidence steps tick themselves when the wanted cards are on the section. It is worked out in the page as you write, with no Claude involved.</p>
+    <h3>Or start from a blueprint</h3>
+    <p>A <b>blueprint</b> is a ready-made report shape: who it is for, the questions it has to answer, its sections in order with guidance on each, and its authoring rules (how long, what to include and leave out, how reader actions are worded). On the Build tab, <b>New draft</b>, <b>From a blueprint</b> starts a draft with those sections; the guidance shows on each section and is never in the report. The Framework tab's <b>This draft</b> panel shows the blueprint a draft follows and lets you tick its questions as you answer them.</p>
+    <p>The built-in blueprints come in two groups. <b>By audience</b> is the starter set, one for each kind of reader:</p>
+    <dl class="hx-fields">
+      <div class="hx-field"><dt>Strategic brief</dt><dd>For executives and boards. Risk, business impact and the decision needed, in one to two pages, with no indicators.</dd></div>
+      <div class="hx-field"><dt>Operational assessment</dt><dd>For CTI leads and campaign defenders. The campaign, the actor's intent and capability, the trend, and priorities for the next quarter.</dd></div>
+      <div class="hx-field"><dt>Tactical advisory</dt><dd>For SOC, detection and hunt teams. Behaviours and techniques, detection and hunting opportunities, and mitigations in order.</dd></div>
+      <div class="hx-field"><dt>Technical note</dt><dd>For analysts and engineers who handle the artefacts. Indicators, malware and infrastructure detail, with a review date because it goes stale fast.</dd></div>
+    </dl>
+    <p><b>CTI Blueprints</b> is the other group: Executive report, Campaign report, Intrusion analysis report and Threat actor profile, adapted from the MITRE Center for Threat-Informed Defense's CTI Blueprints. A built-in blueprint is never changed: <b>New blueprint</b> in the This draft panel copies one for you to edit, and the copy is kept with this report.</p>
+    <h3>Your own blueprints</h3>
+    <p><b>New blueprint</b> opens an editor in the left panel: name, audience, format, the questions, the sections in order with a purpose and guidance for each, and the authoring rules. Start empty or from a copy; nothing is stored until <b>Save blueprint</b>. <b>Save this Framework as a blueprint</b> makes one from the plan you already have. <b>Export</b> saves a blueprint as a JSON file to share, and <b>Import blueprint</b> reads one. Deleting a blueprint never changes a draft that followed it.</p>
+    <h3>The question check</h3>
+    <p>Each question of a blueprint can name the sections meant to answer it. The <b>This draft</b> panel then shows a state beside every question: <b>Answered</b> when every linked section has something in the report, <b>Open</b> when one is empty, parked on the canvas or no longer in the draft, and <b>Not linked</b> when it names none. <b>Change its sections</b> sets the links for this draft; in the blueprint editor, <b>Answered in</b> sets them for the blueprint. Your own tick always wins, and the check never blocks anything: an open question is a prompt, and the Review step lists the ones still open.</p>`,
   show: {label: 'Sections', go: {tab: 'plan', step: 'sections', sel: '.pl-page'}}});
 
 /* ---------- 5. Let the plan narrow ---------- */
@@ -363,7 +379,9 @@ HX_CHAPTERS.push({id: 'library', grp: 'evidence', n: '8', nav: 'Library and card
       [56.2, 29.6, 'The check result for each finding, with the reason it was qualified.']],
       cap: 'Findings and checks: one of the AI Attack Framework report\'s own tables. Other reports have their own.'}],
   body: `<h3>Element types</h3>
-    <p>Every card has a type (a finding, a source, an assessment, a conflict, a limit and so on), and each type has one colour and one shape. Colour means nothing else anywhere in the builder: anything that needs your action is shown inverted, never in a warning colour. <b>Your point</b> and <b>Visual element</b> are always in the Library too: your own words, and a note for a picture still to be made.</p>`,
+    <p>Every card has a type (a finding, a source, an assessment, a conflict, a limit and so on), and each type has one colour and one shape. Colour means nothing else anywhere in the builder: anything that needs your action is shown inverted, never in a warning colour. <b>Your point</b> and <b>Visual element</b> are always in the Library too: your own words, and a note for a picture still to be made.</p>
+    <h3>Grading</h3>
+    <p>A card's details have a <b>Grading</b> row: your confidence in what the card says (high, moderate or low), and how far its source and its information can be trusted (A to F and 1 to 6, the Admiralty code). Once a card is graded, the Library can filter by each. The scales, and your own wording for the reliability grades, are in Settings, Style. In a builder whose evidence comes from files, the grading is kept in the draft, so add the card to a section first.</p>`,
   show: {label: 'the Library', go: {tab: 'build', side: 'library', sel: '.lp .lib-head'}}});
 
 /* ---------- 9. Write with cards ---------- */
@@ -473,7 +491,7 @@ HX_ANIM.finish = {steps: 5, box: '0 0 1100 300', label: 'The draft is reviewed a
     <text x="30" y="282" class="pr sans" font-size="14">Say "turn my builder draft into a finished report", then "review this draft".</text></g>`};
 HX_CHAPTERS.push({id: 'finish', grp: 'finish', n: '12', nav: 'The finished draft', kick: 'Finish',
   h: 'Review the draft, then take it out as Markdown',
-  lead: '<b>Draft review</b> reads the whole draft against the framework: per section plan, met, partly or missing, with suggestions; sections that follow no plan; the key judgement checked against the evidence. <b>Report output</b> shows the draft as the report, and <b>Export draft</b> downloads the same Markdown. Then the writing skills give it a final pass.',
+  lead: '<b>Draft review</b> reads the whole draft against the framework: per section plan, met, partly or missing, with suggestions; sections that follow no plan; the key judgement checked against the evidence. <b>Report output</b> shows the draft as the report, and <b>Export draft</b> downloads the same Markdown, saves the report as one HTML file or a Word document, or prints it (choose Save as PDF in the print dialog for a PDF); tick <b>Show grading</b> there to put each card\'s grading after its citation. Then the writing skills give it a final pass.',
   say: ['review my draft', 'turn my builder draft into a finished report', 'review this draft'],
   anim: 'finish',
   shots: [
@@ -486,12 +504,16 @@ HX_CHAPTERS.push({id: 'finish', grp: 'finish', n: '12', nav: 'The finished draft
       [34.4, 30.6, 'Sections become headings.'],
       [44.3, 52.1, 'Quotes keep their citations; each citation opens its card.']],
       cap: 'Report output of the AI Attack Framework report, at Appendix A.'},
-    {img: 'export', alt: 'The Export draft dialog with the draft as Markdown, and Copy and Download .md buttons', pins: [
-      [23.6, 28.2, 'Export draft: the same Markdown as Report output.'],
-      [63.3, 71.6, 'Copy it, or download it as a .md file.']],
+    {img: 'export', alt: 'The Export draft dialog with the draft as Markdown. Its buttons are Copy, Download .md, Download .html, Download Word (.docx) and Print or save as PDF; the picture shows the first two', pins: [
+      [23.6, 28.2, 'Export draft: the same Markdown as Report output, plain or For publication.'],
+      [63.3, 71.6, 'Copy it, download it as a .md file, an .html file or a Word document (.docx), or print it.']],
       cap: 'Export draft.'}],
   body: `<h3>The writing skills</h3>
-    <p>Three skills come with the plugin for the final read: the house writing rules, an end-to-end process (key judgement first, outline before prose, then review rounds) and a fresh-context review that checks voice, structure and the uncertainty language. Use them on the exported draft.</p>`,
+    <p>Three skills come with the plugin for the final read: the house writing rules, an end-to-end process (key judgement first, outline before prose, then review rounds) and a fresh-context review that checks voice, structure and the uncertainty language. Use them on the exported draft.</p>
+    <h3>For publication, and indicators</h3>
+    <p><b>For publication</b> in Export draft adds a title and header block, a Sources appendix (when the report has no References list) and an Evidence appendix of every card the report uses. Its settings are kept for each draft, in the Framework tab's <b>This draft</b> panel. Two of them deal with indicators (IP addresses, domains, URLs, email addresses and file hashes): <b>Defang indicators</b> writes them so they cannot be clicked or resolved (<code>hxxps://evil.example[.]com</code>), and <b>Indicator appendix</b> lists each one once with its type, the sections it appears in and the cards it came from. Each is set to <b>For publication only</b>, <b>Every export</b> or <b>Never</b>. Your draft and cards are never changed, and links to your sources stay live. Before any export the builder lists what to look at first, such as a citekey with no source or an indicator written live.</p>
+    <h3>Without the builder open</h3>
+    <p>For a report kept in a folder (the MCP App and the ChatGPT plugin), the assistant can give or save the same export, as Markdown, HTML or a Word document, with those findings listed. Ask it to "export my draft for publication and save it".</p>`,
   show: {label: 'Report output', go: {tab: 'build', out: 'read', sel: '#main .board-head'}}});
 
 /* ---------- + For builders ---------- */

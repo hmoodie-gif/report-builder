@@ -84,8 +84,10 @@ test('plugin.json and mcp.json follow the portable plugin layout with a local st
   assert.equal(s.command, 'node');
   assert.equal(s.args[0], '${PLUGIN_ROOT}/mcp/lib/server.mjs');
   assert.equal(s.cwd, '${PLUGIN_ROOT}');
-  for (const f of ['mcp/lib/server.mjs', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js', 'packs/base/dist/report-builder.html', 'LICENSE', 'NOTICE'])
+  for (const f of ['mcp/lib/server.mjs', 'mcp/dist/bridge.js', 'mcp/dist/card-view.html', 'lib/store.js', 'lib/workspaces.js', 'lib/export.js', 'lib/docx.js', 'packs/base/dist/report-builder.html', 'LICENSE', 'NOTICE'])
     assert.ok(fs.existsSync(path.join(PLUGIN, f)), f);
+  // the shared export module: the copy the server requires is the repo's
+  for (const f of ['export.js', 'docx.js']) assert.equal(fs.readFileSync(path.join(PLUGIN, 'lib', f), 'utf8'), fs.readFileSync(path.join(BUILDER, 'lib', f), 'utf8'), f);
   // the licence text of each bundled npm package travels with the bundle (esbuild drops the packages' own files)
   const third = fs.readFileSync(path.join(PLUGIN, 'THIRD-PARTY-LICENSES.txt'), 'utf8');
   for (const name of ['@modelcontextprotocol/server', '@modelcontextprotocol/core', '@modelcontextprotocol/ext-apps', 'zod'])
@@ -114,7 +116,7 @@ test('started as the app starts it: tools, hints, a standalone report saved in D
   const client = await start();
   try {
     const {tools} = await client.listTools();
-    for (const n of ['open_report', 'report_library', 'list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'add_cards', 'show_card', 'show_section', 'rb_page_read', 'rb_db_set'])
+    for (const n of ['open_report', 'report_library', 'list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'add_cards', 'export_draft', 'show_card', 'show_section', 'rb_page_read', 'rb_db_set'])
       assert.ok(tools.some(t => t.name === n), n);
     const page = (await client.readResource({uri: 'ui://tia-report-builder/builder.html'})).contents[0];
     assert.match(page.text, /__rbHost/);
@@ -128,6 +130,28 @@ test('started as the app starts it: tools, hints, a standalone report saved in D
     value(await call(client, 'rb_db_set', {report: 'first-report', path: 'drafts/main', data: {sections: []}}));
     const store = path.join(home, 'Documents', 'Report Builder', 'first-report', 'builder', 'store');
     assert.ok(fs.readdirSync(store, {recursive: true}).some(f => String(f).endsWith('.json')), 'a draft written under builder/store');
+  } finally { await client.close(); }
+});
+
+test('the installed copy reads a PDF: the reader\'s thread and pdf.js are in the plugin, with no node_modules', async t => {
+  const {makePdf} = await import('./pdf-fixture.js');
+  for (const f of ['mcp/lib/pdf-worker.mjs', 'mcp/pdfjs/cmaps/UniJIS-UTF16-H.bcmap', 'mcp/pdfjs/cmaps/LICENSE']) assert.ok(fs.existsSync(path.join(installed, f)), f);
+  assert.ok(!fs.existsSync(path.join(installed, 'mcp', 'node_modules')));
+  assert.match(fs.readFileSync(path.join(installed, 'THIRD-PARTY-LICENSES.txt'), 'utf8'), /^pdfjs-dist \d+\.\d+\.\d+ \(Apache-2\.0\)$/m);
+  const worker = fs.readFileSync(path.join(installed, 'mcp/lib/pdf-worker.mjs'), 'utf8');
+  assert.ok(!worker.includes('@napi-rs/canvas'), 'the reader never asks for the native drawing package, wherever the plugin is installed');
+  assert.ok(worker.length < 2500000, `the reader is minified (${worker.length} characters)`);
+  if (!(await import('../lib/pdf-source.js')).canReadPdf()) return t.skip('the files are there; reading a PDF needs Node.js 22.13 or later');
+  const pdf = path.join(root, 'A report.pdf');
+  fs.writeFileSync(pdf, makePdf([['Cover'], null, ['The loader reached 40 hosts.']], {title: 'Installed copy', author: 'ACME'}));
+  const client = await start();
+  try {
+    await call(client, 'open_report', {report: 'pdf-report', create: true});
+    const r = await call(client, 'add_source_from_pdf', {report: 'pdf-report', path: pdf, key: 'acme-installed-2026'});
+    assert.ok(!r.isError, r.content[0].text);
+    assert.equal(r.structuredContent.pages, 3); assert.deepEqual(r.structuredContent.no_text_pages, [2]);
+    const text = readJson(path.join(home, 'Documents', 'Report Builder', 'pdf-report', 'builder', 'store', 'sourcetext', 'acme-installed-2026.json')).text;
+    assert.equal(text, '<!-- page: 1 -->\n\nCover\n\n<!-- page: 2 | no text -->\n\n<!-- page: 3 -->\n\nThe loader reached 40 hosts.\n');
   } finally { await client.close(); }
 });
 
@@ -208,9 +232,9 @@ test('the skills: in skills/, each with its name and description, the onboarding
     assert.equal(fs.readFileSync(path.join(PLUGIN, 'skills', n, 'SKILL.md'), 'utf8'), fs.readFileSync(path.join(BUILDER, 'plugin', 'skills', n, 'SKILL.md'), 'utf8'), n);
   // every tool a skill names is one the server has
   const CHANGES = new Set(['add_uses', 'add_card', 'add_paragraph', 'replace_paragraph', 'remove_element', 'retitle_section', 'add_section', 'add_table', 'replace_table', 'add_table_rows', 'replace_table_row', 'remove_table_row']); // suggest_edit and apply_edit changes
-  const known = new Set(['list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'get_edit_setting', 'add_cards', 'delete_card', 'restore_card', 'list_sources', 'add_source', 'update_source', 'delete_source', 'open_report', 'report_library', 'show_card', 'show_section']);
+  const known = new Set(['list_drafts', 'read_draft', 'read_plan', 'find_evidence', 'check_quote', 'suggest_edit', 'suggest_plan', 'apply_edit', 'get_edit_setting', 'add_cards', 'delete_card', 'restore_card', 'list_sources', 'add_source', 'add_source_from_url', 'add_source_from_pdf', 'update_source', 'delete_source', 'open_report', 'report_library', 'show_card', 'show_section', 'export_draft']);
   for (const n of names) for (const m of fs.readFileSync(path.join(PLUGIN, 'skills', n, 'SKILL.md'), 'utf8').matchAll(/`([a-z]+_[a-z_]+)`/g))
-    if (/^(list|read|find|check|suggest|apply|get|add|open|report|show)_/.test(m[1]) && !CHANGES.has(m[1])) assert.ok(known.has(m[1]), `${n} names ${m[1]}`);
+    if (/^(list|read|find|check|suggest|apply|get|add|open|report|show|export)_/.test(m[1]) && !CHANGES.has(m[1])) assert.ok(known.has(m[1]), `${n} names ${m[1]}`);
 });
 
 test('the installed server runs as the ChatGPT host: sidebar entrypoint and settings page', async () => {

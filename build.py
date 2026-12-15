@@ -17,6 +17,7 @@ from html import escape as html_escape
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -42,7 +43,7 @@ def howto_html():
     imgs = {p.stem: base64.b64encode(p.read_bytes()).decode("ascii") for p in sorted((d / "shots").glob("*.webp"))}
     js = "const HOWTO_IMG = " + json.dumps(imgs) + ";\n" + "\n".join((d / f).read_text(encoding="utf-8") for f in HOWTO_PARTS)
     return ('<style id="rbHowto">\n' + (d / "howto.css").read_text(encoding="utf-8") + "</style>\n<script>\n"
-            + js.replace("</", "<\\/") + "\n</script>")
+            + in_script(js) + "\n</script>")
 
 
 def font_faces():
@@ -55,6 +56,21 @@ def font_faces():
         rules.append(f'@font-face{{font-family:"{f["family"]}";font-style:normal;font-weight:{f["weight"]};font-display:swap;'
                      f'src:url(data:font/woff2;base64,{b64}) format("woff2")}}')
     return "\n".join(rules)
+
+
+_SCRIPT_OPENERS = re.compile(r"<(?=!--|script)", re.I)
+
+
+def in_script(text):
+    """JavaScript or JSON as it is written inside the page's <script>: nothing in it can end the script or change how the
+    HTML parser reads the rest of it. "</" becomes "<\\/" (the same text in a string, a regular expression and JSON), and the
+    "<" of "<!--" and of "<script" becomes "\\u003c" (the same character in a string, a template, a regular expression and
+    JSON). Every file and every piece of data inlined into a script goes through here, and nowhere else."""
+    return _SCRIPT_OPENERS.sub(r"\\u003c", text.replace("</", "<\\/"))
+
+
+def lib(name):
+    return (HERE / "lib" / name).read_text(encoding="utf-8")
 
 
 def build(pack, fonts_dir=None):
@@ -117,12 +133,14 @@ def build(pack, fonts_dir=None):
     tpl = (HERE / "engine" / "template.html").read_text(encoding="utf-8")
     html = tpl
     for mark, value in (("/*__FONTS__*/", fonts_css), ("/*__PAGE_TITLE__*/", html_escape(manifest["pageTitle"])), ("<!--__GUIDE__-->", guide), ("<!--__DESIGN__-->", design_css), ("<!--__HOWTO__-->", howto),
-                        ("/*__FORMATS__*/", (HERE / "lib" / "formats.js").read_text(encoding="utf-8").replace("</", "<\\/")),
-                        ("/*__QUOTE_MATCH__*/", (HERE / "lib" / "quote-match.js").read_text(encoding="utf-8").replace("</", "<\\/")),
-                        ("/*__DEFANG__*/", (HERE / "lib" / "defang.js").read_text(encoding="utf-8").replace("</", "<\\/")),
-                        ("/*__BLUEPRINTS__*/null", json.dumps(json.loads((HERE / "engine" / "blueprints" / "blueprints.json").read_text(encoding="utf-8")), ensure_ascii=False).replace("</", "<\\/")),
-                        ("/*__REASONS__*/null", json.dumps(json.loads((HERE / "schema" / "reasons.json").read_text(encoding="utf-8")), ensure_ascii=False).replace("</", "<\\/")),
-                        ("/*__DATA__*/null", json.dumps(out, ensure_ascii=False).replace("</", "<\\/"))):
+                        ("/*__FORMATS__*/", in_script(lib("formats.js"))),
+                        ("/*__QUOTE_MATCH__*/", in_script(lib("quote-match.js"))),
+                        ("/*__DEFANG__*/", in_script(lib("defang.js"))),
+                        ("/*__EXPORT__*/", in_script(lib("export.js"))),
+                        ("/*__DOCX__*/", in_script(lib("docx.js"))),
+                        ("/*__BLUEPRINTS__*/null", in_script(json.dumps(json.loads((HERE / "engine" / "blueprints" / "blueprints.json").read_text(encoding="utf-8")), ensure_ascii=False))),
+                        ("/*__REASONS__*/null", in_script(json.dumps(json.loads((HERE / "schema" / "reasons.json").read_text(encoding="utf-8")), ensure_ascii=False))),
+                        ("/*__DATA__*/null", in_script(json.dumps(out, ensure_ascii=False)))):
         if html.count(mark) != 1:
             sys.exit(f"engine/template.html: expected the placeholder {mark} exactly once")
         html = html.replace(mark, value)

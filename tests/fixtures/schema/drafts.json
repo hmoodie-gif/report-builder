@@ -733,6 +733,129 @@
    "codes": [
     "too-long:alt"
    ]
+  },
+  {
+   "name": "card element graded in the draft",
+   "doc": {
+    "sections": [
+     {
+      "id": "s1",
+      "title": "One",
+      "elements": [
+       {
+        "uid": "a1",
+        "kind": "card",
+        "ref": "F-01",
+        "text": "",
+        "grading": {
+         "confidence": "moderate",
+         "reliability": {
+          "source": "C",
+          "info": "3"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "codes": []
+  },
+  {
+   "name": "element grading empty",
+   "doc": {
+    "sections": [
+     {
+      "id": "s1",
+      "title": "One",
+      "elements": [
+       {
+        "uid": "a1",
+        "kind": "card",
+        "ref": "F-01",
+        "text": "",
+        "grading": {}
+       }
+      ]
+     }
+    ]
+   },
+   "codes": []
+  },
+  {
+   "name": "element grading not an object",
+   "doc": {
+    "sections": [
+     {
+      "id": "s1",
+      "title": "One",
+      "elements": [
+       {
+        "uid": "a1",
+        "kind": "card",
+        "ref": "F-01",
+        "text": "",
+        "grading": "high"
+       }
+      ]
+     }
+    ]
+   },
+   "codes": [
+    "grading:grading"
+   ]
+  },
+  {
+   "name": "element grading with a confidence not on the scale",
+   "doc": {
+    "sections": [
+     {
+      "id": "s1",
+      "title": "One",
+      "elements": [
+       {
+        "uid": "a1",
+        "kind": "card",
+        "ref": "F-01",
+        "text": "",
+        "grading": {
+         "confidence": "sure"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "codes": [
+    "grading:grading"
+   ]
+  },
+  {
+   "name": "element grading with a bad reliability",
+   "doc": {
+    "sections": [
+     {
+      "id": "s1",
+      "title": "One",
+      "elements": [
+       {
+        "uid": "a1",
+        "kind": "card",
+        "ref": "F-01",
+        "text": "",
+        "grading": {
+         "reliability": {
+          "info": "7"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "codes": [
+    "grading:grading"
+   ]
   }
  ]
 }

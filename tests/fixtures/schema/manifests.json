@@ -1387,6 +1387,107 @@
    "codes": [
     "manifest-filter:filters"
    ]
+  },
+  {
+   "name": "style reliability labels",
+   "doc": {
+    "style": {
+     "reliabilityLabels": {
+      "source": {
+       "A": "Trusted partner",
+       "F": "Unknown"
+      },
+      "info": {
+       "1": "Corroborated"
+      }
+     }
+    }
+   },
+   "codes": []
+  },
+  {
+   "name": "style reliability labels empty",
+   "doc": {
+    "style": {
+     "reliabilityLabels": {}
+    }
+   },
+   "codes": []
+  },
+  {
+   "name": "style reliability labels not an object",
+   "doc": {
+    "style": {
+     "reliabilityLabels": "Trusted"
+    }
+   },
+   "codes": [
+    "style-value:style"
+   ]
+  },
+  {
+   "name": "style reliability labels for an unknown grade",
+   "doc": {
+    "style": {
+     "reliabilityLabels": {
+      "source": {
+       "G": "Nope"
+      }
+     }
+    }
+   },
+   "codes": [
+    "style-value:style"
+   ]
+  },
+  {
+   "name": "style reliability label not text",
+   "doc": {
+    "style": {
+     "reliabilityLabels": {
+      "info": {
+       "2": 2
+      }
+     }
+    }
+   },
+   "codes": [
+    "style-value:style"
+   ]
+  },
+  {
+   "name": "style reliability label too long",
+   "doc": {
+    "style": {
+     "reliabilityLabels": {
+      "source": {
+       "B": {
+        "$repeat": [
+         "b",
+         61
+        ]
+       }
+      }
+     }
+    }
+   },
+   "codes": [
+    "too-long:style"
+   ]
+  },
+  {
+   "name": "filter on the confidence field",
+   "doc": {
+    "filters": [
+     {
+      "id": "f",
+      "field": "confidence"
+     }
+    ]
+   },
+   "codes": [
+    "manifest-filter:filters"
+   ]
   }
  ]
 }

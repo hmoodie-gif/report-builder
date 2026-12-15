@@ -103,6 +103,12 @@
     "md"
    ]
   },
+  "confidence": {
+   "$ref": "#/$defs/confidence"
+  },
+  "reliability": {
+   "$ref": "#/$defs/reliability"
+  },
   "quotes": {
    "type": "array",
    "maxItems": 40,
@@ -281,6 +287,42 @@
      }
     ],
     "description": "[label, value] or [label, value, url]"
+   }
+  },
+  "confidence": {
+   "enum": [
+    "high",
+    "moderate",
+    "low"
+   ],
+   "description": "The analyst's confidence in what the card says: a level of the report's uncertainty scale (the style's uncertaintyScale names the scale)."
+  },
+  "reliability": {
+   "type": "object",
+   "description": "How far the source and the information can be trusted, on the report's reliability scale (the Admiralty code by default; the style's reliabilityLabels may reword the grades). Either part may be left out.",
+   "properties": {
+    "source": {
+     "enum": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+     ],
+     "description": "Source reliability, A (best) to F (cannot be judged)."
+    },
+    "info": {
+     "enum": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+     ],
+     "description": "Information credibility, \"1\" (confirmed) to \"6\" (cannot be judged), as text."
+    }
    }
   }
  }

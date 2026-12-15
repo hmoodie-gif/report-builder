@@ -38,11 +38,11 @@ Every builder opens on its **How to use** tab the first time, a step-by-step gui
 
 ![Saying make me a report builder publishes a new private builder that opens on its first-run screen](docs/media/howto/make.gif)
 
-**2. Bring in your evidence.** Say "load these sources into my builder" with PDFs, notes or web links (or `/load-evidence`). Each point becomes a card with the exact quote and its page or section. Claude checks every quote word for word against the source; a quote that does not match is flagged for you, never dropped or quietly fixed. Evidence already in a spreadsheet? In the builder, **Evidence > Import a spreadsheet (CSV)**.
+**2. Bring in your evidence.** Say "load these sources into my builder" with PDFs, notes or web links (or `/load-evidence`). You can also do it by hand: in the Library's **Sources** view, **Read** a source, select a passage and **Make a quote card** (and, in the MCP App and the ChatGPT plugin, **Add from a URL** fetches a web page as a source and **Add from a PDF** reads a PDF's text page by page). Each point becomes a card with the exact quote and its page or section. Claude checks every quote word for word against the source; a quote that does not match is flagged for you, never dropped or quietly fixed. Evidence already in a spreadsheet? In the builder, **Evidence > Import a spreadsheet (CSV)**. A card's Details has a **Grading** row for your confidence in the point and the reliability of its source, and the Library filters by each.
 
 ![A source becomes checked evidence cards](docs/media/howto/evidence.gif)
 
-**3. Plan before you write.** In the **Framework** tab, write why you are writing, for whom and your working hypothesis, then plan the sections and the evidence each one needs. Say "help me plan this report" or "suggest section plans for this report". As cards land on a section, its plan moves from **Missing** to **Partly** to **Met**.
+**3. Plan before you write.** In the **Framework** tab, write why you are writing, for whom and your working hypothesis, then plan the sections and the evidence each one needs. Say "help me plan this report" or "suggest section plans for this report". As cards land on a section, its plan moves from **Missing** to **Partly** to **Met**. Not sure what shape the report should take? **New draft → From a blueprint** starts a draft from a report shape with guidance on every section: the starter set **By audience** has one for each kind of reader (**Strategic brief** for executives and boards, **Operational assessment** for CTI leads and campaign defenders, **Tactical advisory** for SOC, detection and hunt teams, **Technical note** for analysts and engineers), beside the four **CTI Blueprints**. You can copy any of them and edit the copy (**New blueprint**), save your own plan as a blueprint, and export or import one as a file to share. A blueprint's questions can name the sections meant to answer them, and the **This draft** panel shows which are answered and which are still open.
 
 ![A section plan's evidence steps tick as cards land on its section, and its badge moves from Missing to Met](docs/media/howto/sections.gif)
 
@@ -50,7 +50,7 @@ Every builder opens on its **How to use** tab the first time, a step-by-step gui
 
 ![A card dragged onto a section lands in its evidence tray; Insert quote and Cite put it to work in a paragraph](docs/media/howto/write.gif)
 
-**5. Finish and export.** Say "review my draft" to check it against the plan, read it as the finished report, export cited Markdown, and say "turn my builder draft into a finished report" for a final pass.
+**5. Finish and export.** Say "review my draft" to check it against the plan, read it as the finished report, export it with its citations (Markdown, one HTML file, a Word document, or print it and save as PDF), and say "turn my builder draft into a finished report" for a final pass. For a report kept in a folder (below), the assistant can also give or save the same export without the builder open, with the pre-export findings listed (`export_draft`), so an agent or a scheduled job can publish a draft. **For publication** adds a title and header block and the Sources and Evidence appendices; with it, indicators (IP addresses, domains, URLs, email addresses, file hashes) are defanged in the export (`hxxps://evil.example[.]com`) and listed in an indicator appendix, while your draft and your links to sources stay as they are.
 
 ![The draft is reviewed against its plan, read as the report, exported as Markdown and given a final voice pass](docs/media/howto/finish.gif)
 
@@ -68,7 +68,7 @@ More on each part: [plugin/README.md](plugin/README.md).
 - **Claude Desktop (MCP App).** A desktop extension that opens the builder inside Claude Desktop and saves each report in a folder you pick. In Claude Desktop say "install the report builder", or download `report-builder.mcpb` from the [latest release](https://github.com/hmoodie-gif/report-builder/releases/latest) and open it. Steps: [mcp/INSTALL.md](mcp/INSTALL.md).
 - **ChatGPT desktop app.** The same builder and tools as a ChatGPT plugin (`openai-plugin/`): see "Use it in ChatGPT" below.
 
-Both need Node.js 20 or later and run only on your computer.
+Both need Node.js 20 or later (22.13 or later to read a PDF as a source) and run only on your computer.
 
 ### Use it in ChatGPT
 

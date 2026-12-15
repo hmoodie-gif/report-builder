@@ -35,9 +35,9 @@ export function bakedData(page){
 // Every card of a report, as {cards: Map(id -> card), types: Map(k -> label), typeDefs: Map(k -> the pack's type entry)}
 // Card edits (#97): on a built pack, "Edit this element" keeps the changed fields in the report's own store (meta/cardedits), laid over
 // the baked card, so Claude reads what the page shows. Untrusted: only the fields the page's editor writes, as strings or plain lists.
-const EDIT_STR = ['title', 'body', 'quote', 'source', 'loc', 'citation', 'cquote', 'cloc', 'sub', 'snip', 'itemSnip', 'cardTitle', 'drawerTitle', 'search', 'quoteFooter', 'cquoteFooter', 'quoteLabel', 'type', 'bodyFormat'];
-const EDIT_LIST = ['links', 'quotes', 'facts', 'detailFacts', 'chips', 'refs'];
-function cardEdits(reports, report){
+export const EDIT_STR = ['title', 'body', 'quote', 'source', 'loc', 'citation', 'cquote', 'cloc', 'sub', 'snip', 'itemSnip', 'cardTitle', 'drawerTitle', 'search', 'quoteFooter', 'cquoteFooter', 'quoteLabel', 'type', 'bodyFormat'];
+export const EDIT_LIST = ['links', 'quotes', 'facts', 'detailFacts', 'chips', 'refs'];
+export function cardEdits(reports, report){
   try {
     const d = reports.store(report.id).get('meta/cardedits');
     const e = d.exists && d.data && d.data.edits && typeof d.data.edits === 'object' && !Array.isArray(d.data.edits) ? d.data.edits : {};
@@ -67,12 +67,23 @@ export function loadCards(reports, report){
   }
   if (!report.built) throw new ToolError('not_built', `${report.title} is not built yet (python build.py ${report.pack})`);
   const data = bakedData(report.page), cards = new Map(), types = new Map(), typeDefs = new Map(), edits = cardEdits(reports, report);
-  for (const c of data.cards) if (c && typeof c.id === 'string') cards.set(c.id, edits[c.id] ? withEdit(c, edits[c.id]) : c);
+  for (const c of data.cards) if (c && typeof c.id === 'string') cards.set(c.id, Object.hasOwn(edits, c.id) ? withEdit(c, edits[c.id]) : c);
   for (const t of (data.pack && Array.isArray(data.pack.types)) ? data.pack.types : []) if (t && typeof t.k === 'string'){ types.set(t.k, String(t.label || t.k)); typeDefs.set(t.k, t); }
   return {cards, types, typeDefs};
 }
 
 const str = v => typeof v === 'string' ? v : '';
+
+// Grading: a card's confidence and source reliability, as the page reads them (engine gradeRead). Untrusted: only values on the scales.
+export const GRADE_CONF = ['high', 'moderate', 'low'], GRADE_SOURCE = ['A', 'B', 'C', 'D', 'E', 'F'], GRADE_INFO = ['1', '2', '3', '4', '5', '6'];
+export function grading(c){ // -> {confidence?, reliability?: {source?, info?}}
+  const out = {}, r = c && c.reliability && typeof c.reliability === 'object' && !Array.isArray(c.reliability) ? c.reliability : {}, rel = {};
+  if (c && GRADE_CONF.includes(c.confidence)) out.confidence = c.confidence;
+  if (GRADE_SOURCE.includes(r.source)) rel.source = r.source;
+  if (GRADE_INFO.includes(r.info)) rel.info = r.info;
+  if (Object.keys(rel).length) out.reliability = rel;
+  return out;
+}
 export const clip = (s, n) => { s = str(s); return s.length > n ? s.slice(0, n) + '…' : s; };
 
 // The draft list (meta/drafts; absent means Draft 1 alone, as the page reads it)

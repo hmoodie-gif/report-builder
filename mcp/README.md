@@ -1,6 +1,6 @@
 # The report builder as an MCP App
 
-A local MCP server (stdio, Node 20+) that opens a report's builder inside Claude, beside the chat, as an
+A local MCP server (stdio, Node 20+; reading a PDF as a source needs Node 22.13+) that opens a report's builder inside Claude, beside the chat, as an
 MCP App (the MCP Apps extension, stable spec 2026-01-26; SDK `@modelcontextprotocol/ext-apps` 2.1.0). It is the builder's second host, beside the
 claude.ai artifact runtime.
 
@@ -65,31 +65,51 @@ The builder's screen opens in a plain chat in Claude Desktop, but not inside a C
 
 ## Privacy Policy
 
-The server runs only on the user's computer. It reads and writes only `<report>/builder/store/` and `<report>/builder/recover/` and sends nothing anywhere. Text reaches Claude only as tool results in the user's own conversation. Full policy: [../PRIVACY.md](../PRIVACY.md), linked from the bundle's manifest (`privacy_policies`).
+The server runs only on the user's computer. It reads and writes only `<report>/builder/store/` and `<report>/builder/recover/`, writes exports to `<report>/exports/`, and sends nothing anywhere. It fetches a web page or reads a PDF only when the user adds one as a source. Text reaches Claude only as tool results in the user's own conversation. Full policy: [../PRIVACY.md](../PRIVACY.md), linked from the bundle's manifest (`privacy_policies`).
 
 ## The contract (for the tickets that build on this)
 
-**Tools.** Model-facing tools are registered in one place, `lib/tools.js`. App-only host ops are registered in one
+**Tools.** Model-facing tools are registered by the tool modules listed under Files (`lib/tools.js` opens reports;
+drafts, the plan, cards, sources, edits and the export each have their own). App-only host ops are registered in one
 place, `lib/ops.js`: each op becomes a tool named `rb_<op, dots as underscores>` with `_meta.ui.visibility: ["app"]`,
-so the host never shows it to the model.
+so the host never shows it to the model. The table lists every tool the model sees (24 in Claude; ChatGPT adds
+`report_settings_read`), then the app-only ones; the tools are the same in both hosts, with the wording of a few
+descriptions changed for ChatGPT.
 
 | Tool | Seen by | Arguments | Result (`structuredContent`) |
 |---|---|---|---|
 | `open_report` | model and app | `{report?, create?, in_chat?}` | `{report: {id, title, kind, built} \| null, reports: [...], artifact?: {url}, error?}`. With a linked artifact and no `in_chat`, the view shows a button to the artifact, not the builder |
 | `link_artifact` | model | `{report, url}` | Records the report's Claude artifact (`meta/artifact`), its master copy; empty `url` removes it |
+| `report_library` | model and app | none | The list of reports to pick from; the one chosen opens in the same view (read-only). In ChatGPT it is also the sidebar's entry point |
 | `list_drafts` | model | `{report?}` | Reports, their drafts and pending suggestions (read-only) |
-| `read_draft` | model | `{report, draft}` | Sections, claims, paragraphs, cards and cited cards (read-only) |
-| `find_evidence` | model | `{report, query?, ids?, type?, limit?}` | Cards matching words, or cards in full by id (read-only) |
+| `read_draft` | model | `{report, draft}` | Sections, claims, paragraphs, cards (with `draft_grading` where the analyst graded a card in the draft) and cited cards (read-only) |
+| `find_evidence` | model | `{report, query?, ids?, type?, limit?, next_id?}` | Cards matching words, or cards in full by id, each with its grading (`confidence`, `reliability`) when it has one; with `next_id`, the next free card id for each type (read-only) |
 | `check_quote` | model | `{report, card, quote, location?}` | Does the card exist; is the quote in it word for word (read-only) |
 | `suggest_edit` | model | `{report, draft, section, change, card?, text?, paragraph?, uses?, reason}` | Writes a pending `suggestions/<id>`, never the draft |
+| `read_plan` | model | `{report}` | The Framework tab's plan (hypothesis, key judgement, audience, questions, section plans), else the framework Markdown it starts from; `draft_blueprints` names the blueprint each draft follows, with its guidance, authoring rules and the question check (`questions`: each question's sections, state and tick) (read-only) |
+| `suggest_plan` | model | `{report, change, text?, sec?, heading?, purpose?, judgements?, conf?, reason}` | Writes a pending plan suggestion (`plan_hypothesis`, `plan_question`, `plan_section` or `plan_kj`), shown on the Framework tab with Accept and Dismiss; never the plan |
+| `get_edit_setting` | model | `{report}` | Suggest only (the default) or Edit directly (read-only). Only the analyst changes it |
+| `apply_edit` | model | `{report, draft, change, reason, request, ...}` (the fields the `change` needs: `section`, `text`, `paragraph`, `uses`, `add_uses`, `table`, `md`, `rows`, `row`, `match`, `cells` and so on) | One change written to the draft, only under Edit directly, after a Snapshot of the whole draft: cards, paragraphs, sections and table elements. Returns the diff; refused under Suggest only |
+| `add_cards` | model | `{report, cards, source_text?, register?, replace?}` | Up to 50 cards written to a standalone report's library, each quote checked word for word against `source_text`; a failed quote is written with a flag. Assigns the next free id where a card has none, registers the source (`register`) when its citekey is new, and warns on live indicators |
+| `delete_card` | model | `{report, cards, reason, confirm?}` | Takes up to 20 cards out of a standalone report, each with a deletion record; refuses a card a draft or canvas uses unless `confirm` |
+| `restore_card` | model | `{report, card?}` | Puts a deleted card back from its record; without `card`, lists the records |
+| `list_sources` | model | `{report}` | A standalone report's Sources register: each source, whether its text is held, the cards that cite it, and citekeys cited but not registered (read-only) |
+| `add_source` | model | `{report, source, text?, replace?}` | Registers one source with its text (page or section markers), split as the page splits it; a registered citekey only with `replace` |
+| `add_source_from_url` | model | `{report, url, key?, title?, publisher?, date?, licence?, replace?}` | Fetches one public web page and registers it with its readable text under `<!-- section: N \| heading -->` markers; the answer lists the sections, not the text. The limits are those of `sources.fetchUrl` below |
+| `update_source` | model | `{report, key, title?, publisher?, date?, url?, accessed?, licence?, kind?, text?}` | Changes the fields given; `text` replaces the source's text and an empty string removes it. The citekey cannot change |
+| `delete_source` | model | `{report, key, confirm?}` | Takes a source and its text out of the register; names the cards that cite it and waits for `confirm` |
+| `export_draft` | model | `{report, draft?, format?, publication?, save?}` | The draft's export, the text the builder's Export draft gives, plain or For publication, with the pre-export findings as `warnings`; fenced as data. `format`: `md` (the default), `html` (the HTML export, one file with its own styles; images are left out, each with a note) or `docx` (the Word export: a file, never returned as text, so it needs `save`). `save` also writes it into the report's exports folder (`saved_to`). An export of more than 400,000 characters is not returned as text: the result says to call again with `save` |
+| `add_source_from_pdf` | model | `{report, path, key?, title?, publisher?, date?, url?, licence?, replace?}` | Reads a PDF on the disk and registers it in a standalone report's Sources register with its text under `<!-- page: N -->` markers: `{report, source, replaced, proposed_key, pages, no_text_pages, unreadable_pages, cited_by}`. The file is not copied and its path is not stored |
 | `show_card` | model | `{report, card}`, or `{card_data, types?, report_title?, artifact?}` from the artifact | One card inline in the chat (the card view); text fenced as data, the view's data in `_meta` (read-only) |
 | `show_section` | model | `{report, draft?, section}`, or `{section_data, cards_data?, types?, report_title?, artifact?}` from the artifact | One draft section inline in the chat, with the cards it cites (read-only) |
+| `report_settings_read` | model (ChatGPT only) | none | The ChatGPT plugin's settings page: each report's edit setting (read-only). Registered only with `RB_HOST=openai`, with the app-only `report_settings_update` `{set}` the page calls when the analyst changes one |
 | `rb_page_read` | app | `{report, offset, tag?}` | `{value: {chunk, next, total, done, tag, report, ops}}` |
 | `rb_db_get` / `_set` / `_update` / `_delete` | app | `{report, path, data?}` | `{value: <what lib/store.js returns>}` |
 | `rb_db_list` | app | `{report, collection, limit?}` | `{value: [{id, data}]}` |
 | `rb_db_changes` | app (the bridge only) | `{report, view?, since?}` | `{value: {cursor, changes: [path], gap?}}` |
 | `rb_recover_get` / `_set` / `_clear` | app | `{report, key, data?}` | `{value: <the copy> \| null \| {ok}}` |
 | `rb_view_item` | app (the card view only) | `{report, card?, draft?, section?}` | `{value: <what show_card or show_section put in _meta>}` |
+| `rb_downloads_save`, `rb_assets_read`, `rb_sampling_available`, `rb_sampling_create`, `rb_sources_fetchUrl`, `rb_sources_fetchText`, `rb_sources_pdfBegin` / `_pdfPart` / `_pdfRead` / `_pdfCancel` | app | see "Exports, images and the coach" below | Exports, stored images, the coach, and the Sources view's Add from a URL and Add from a PDF |
 
 Every app-only call may also carry `view`, the calling view's id (the bridge makes one per frame); the server tags the
 changes that call makes with it.
@@ -139,19 +159,36 @@ Exports, images and the coach (`lib/ops-export.js` and `bridge/host-extras.js`):
 
 | Op | Where | What |
 |---|---|---|
-| `downloads.save {filename, data}` | server | Writes into the report's `exports/` folder (`<item>/exports/`, or `<reports>/<id>/exports/`); a plain `.md`, `.json`, `.txt` or `.csv` name only, never overwrites. Returns `{saved, path}`; the page shows "Saved to <path>". |
+| `downloads.save {filename, data, encoding?}` | server | Writes into the report's `exports/` folder (`<item>/exports/`, or `<reports>/<id>/exports/`); a plain `.md`, `.json`, `.txt`, `.csv`, `.html` or `.docx` name only, never overwrites. Text by default; a Word file (`.docx`) is sent as base64 with `encoding: "base64"` and written as the bytes it decodes to (it must be a zip file; the 20 MB limit is on the decoded bytes, and the page sends at most 6 MB so the base64 fits one message). Returns `{saved, path}`; the page shows "Saved to <path>". |
 | `assets.read {id, offset}` | server | A stored image (`builder/assets/<id>.<ext>`, png/jpg/gif/webp/svg, 15 MB at most) as base64 in chunks. The bridge uses it to show `/_blob/<id>` images as `data:` URLs. |
+| `sources.fetchUrl {url}`, `sources.fetchText {token, offset}` | server | One public web page fetched as a source's text for the Sources view's **Add from a URL**, only when the analyst presses Fetch: http(s) only, no cookies, 10 MB and 20 seconds at most, private, loopback, link-local and metadata addresses refused (also after a redirect). The server connects to the page's address directly and does not use a proxy (the `HTTP_PROXY` and `HTTPS_PROXY` settings are not read), so on a network that reaches the web only through a proxy the fetch fails and pasting the text stays. Gives `{meta, sections, chars, text, next, done, token?}`; a long text comes in pieces. Writes nothing: the page saves the source. The model's `add_source_from_url` does the same fetch and writes the source. |
+| `sources.pdfBegin {name, size}`, `sources.pdfPart {upload, offset, data}`, `sources.pdfRead {upload}`, `sources.pdfCancel {upload}` | server | A PDF the analyst picked in the Sources view's **Add from a PDF**, sent by the page as base64 pieces of at most 192 KiB, in order, then read as a source's text: 50 MB, 2,000 pages and 45 seconds at most, in memory only. One upload is held for a report (a new one replaces it) and two in all (a third is refused as `busy`), each until it is read, cancelled (`sources.pdfCancel`, sent when the form is closed mid-way) or idle for ten minutes. pdf.js runs on a thread of its own with no network access, so a PDF that hangs the parser is stopped and the server keeps answering; one that makes the server's memory grow by about 1 GB is stopped too (`out_of_memory`). `sources.pdfRead` gives what `sources.fetchUrl` gives, with `meta.kind` `pdf`, `pages`, `noText` (page numbers with no text layer; there is no OCR) and `unreadable` (pages the reader could not read). Writes nothing: the page saves, and the file is never written to disk. Needs Node.js 22.13 or later: on an older one these four ops are not offered, so the page draws no **Add from a PDF**, and `add_source_from_pdf` answers `needs_newer_node` |
 | `sample.available/run/abort` | host | The coach: sampling through the host if it declares `sampling`, else through the client (server ops `sampling.available`, `sampling.create`), else not available. |
 | `chat.send {text, context}` | host | `ui/message`: the question, with the draft fenced as data. The Claude tab offers it when there is no coach. |
 
-**Claude's tools on a draft** (`lib/draft-tools.js`, ticket #35). Their results are text only: a one-line note that the
+**Claude's tools on a draft** (`lib/draft-tools.js`). Their results are text only: a one-line note that the
 content is untrusted, then the data in one fenced JSON block (no `structuredContent`, so nothing reaches the model unfenced).
 A workspace's cards are read from its built page (the `BAKED` JSON that `build.py` writes), a standalone report's from its
 store's `cards/*`. `suggest_edit` writes `suggestions/<id>` (`../DATA-MODEL.md`, "Suggestions"); the page shows it with
 Accept and Dismiss. The page also tells the host what is open (`context.update`, F68): report, draft, section in focus and
 card open, titles only, fenced, about a second after the view settles and only when it changed.
 
-**One card or section inline in the chat** (F70, ticket #37, `lib/card-view.js`). `show_card` and `show_section` are linked
+**The export with no builder open** (`lib/export-tool.js`). `export_draft` reads a report's files into the input of the
+shared export module (`lib/export-input.js`, `../lib/export.js`: the file every page inlines), so the text is the page's,
+plain or For publication, with the publication settings saved for that draft. With no `draft` it takes, of the drafts
+that are not archived, the one saved last (the `updatedAt` of `drafts/<id>`), else the first in the list. `warnings` are
+the page's pre-export findings that need no open builder: citations (a citekey that is not in the Sources register, no
+location, a card id) and indicators written live; the quote check stays with `check_quote`. A format that is not text (`docx`, a Word file from
+`../lib/docx.js`) is never returned in the chat: without `save` the call is an error that says to save, and with it
+the bytes are written by `saveExport`, which checks a binary type's size and signature whether it gets bytes (this
+tool) or base64 text (the page's `downloads.save`). The result is text only, one
+fenced JSON block (`report`, `draft`, `format`, `publication`, `warnings`, `text` for a text format, and `saved_to` after a save); a backtick
+is written as its JSON escape, so the text read from the JSON is the export exactly. Nothing is written unless `save` is
+true: then the file goes into the report's exports folder by the rules `downloads.save` follows, under the name the page's
+Download gives. A format is one entry in `EXPORT_FORMATS` (`render`, `extension`, `binary`, `label`); a binary format is
+never returned as text, so it needs `save`.
+
+**One card or section inline in the chat** (`lib/card-view.js`). `show_card` and `show_section` are linked
 to a second UI resource, `ui://tia-report-builder/card.html`: a small page of its own (`view/card.html` and `view/card.js`,
 put together by `build.js` into `dist/card-view.html` with the Console tokens and glyphs taken from
 `../engine/design-console.css`), not the builder. It shows a card's type chip (the type's colour and its role glyph), id,
@@ -183,9 +220,20 @@ store in about 1.2 s.
 | `lib/tools.js` | Model-facing tools |
 | `lib/ops.js` | App-only host ops |
 | `lib/draft-tools.js` | Claude's tools on a draft (list, read, evidence, quote check, suggestions) |
+| `lib/plan-tools.js` | The plan from the chat: `read_plan` (with each draft's blueprint and question check) and `suggest_plan` |
+| `lib/card-tools.js` | Cards from the chat: `add_cards`, `delete_card`, `restore_card` |
+| `lib/edits.js` | The edit setting and direct edits: `get_edit_setting`, `apply_edit`, and the ChatGPT settings page's tools |
+| `lib/openai.js` | Display hints for ChatGPT on the UI resources |
 | `lib/evidence.js` | Reading a report's cards and drafts; the word-for-word quote check |
 | `lib/live.js` | Live changes (`db.changes`) and recovery copies (`recover.*`) |
 | `lib/ops-export.js` | Exports, images and sampling ops |
+| `lib/source-tools.js` | The Sources register from the chat: `list_sources`, `add_source`, `add_source_from_url`, `add_source_from_pdf`, `update_source`, `delete_source` |
+| `lib/pdf-source.js`, `lib/pdf-worker.js` | A PDF's text for the register: the path rules, the limits, and pdf.js (`pdfjs-dist`) on a thread of its own |
+| `lib/fetch-source.js` | One web page fetched for the register: the address rules, limits and errors |
+| `lib/html-text.js` | A web page reduced to readable text with section markers; the proposed citekey |
+| `lib/source-ops.js` | App-only `sources.fetchUrl` and `sources.fetchText`, for the page's Add from a URL, and `sources.pdfBegin`, `sources.pdfPart`, `sources.pdfRead` and `sources.pdfCancel`, for its Add from a PDF |
+| `lib/export-input.js` | A report's files as the input of the shared export module (`../lib/export.js`) |
+| `lib/export-tool.js` | `export_draft`: the export with no builder open, its formats and its warnings |
 | `lib/card-view.js` | `show_card`, `show_section`, the card view resource and `view.item` |
 | `bridge/bridge.js` | The page's `window.__rbHost` inside an MCP Apps host |
 | `bridge/host-extras.js` | The coach, the chat and stored images in the frame |

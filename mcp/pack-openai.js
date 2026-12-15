@@ -6,6 +6,8 @@
 //   plugin.json, mcp.json, assets/icon.png          the plugin (portable root manifest, local stdio server)
 //   mcp/lib/server.mjs                               server.js + lib/*.js + npm packages (lib/ so MCP_DIR and the
 //                                                    ../../lib requires resolve exactly as in the repo)
+//   mcp/lib/pdf-worker.mjs, mcp/pdfjs/cmaps/        the PDF reader's own thread (lib/pdf-worker.js bundled with pdf.js) and
+//                                                    pdf.js's character maps, which it reads by name
 //   mcp/package.json, mcp/dist/bridge.js, mcp/dist/card-view.html
 //   lib/*.js                                         the store code the server requires (CommonJS, copied)
 //   packs/base/dist/report-builder.html              the base page: the plugin's tested copy (plugin_build.py)
@@ -51,11 +53,31 @@ let serverJs = server.outputFiles[0].text;
 serverJs = serverJs.replace(/^\/\/ .*$/gm, line => line.includes(BUILDER) || line.includes(MCP) ? '' : line).replace(/\n{3,}/g, '\n\n');
 if (serverJs.includes(BUILDER)) die('the server bundle holds a path from this machine');
 
+// the PDF reader's thread, one ESM file with pdf.js inside: the server starts it as a worker, so it cannot be part of server.mjs
+// pdf.js asks Node for its optional drawing package (@napi-rs/canvas, a native binary) by name when it loads. The reader
+// takes text only and the plugin carries no node_modules, but Node would still look in every folder above the plugin. So
+// the name is swapped for one Node refuses without looking anywhere; pdf.js already carries on without the package.
+const NO_CANVAS = 'node:report-builder-no-canvas';
+const noCanvas = {name: 'no-canvas', setup(b){
+  b.onLoad({filter: /[\\/]pdfjs-dist[\\/].*\.mjs$/}, async a => ({contents: (await fs.promises.readFile(a.path, 'utf8')).replaceAll('@napi-rs/canvas', NO_CANVAS), loader: 'js'}));
+}};
+const pdfWorker = await build({
+  entryPoints: [path.join(MCP, 'lib', 'pdf-worker.js')], absWorkingDir: MCP,
+  write: false, bundle: true, format: 'esm', platform: 'node', target: 'node22',
+  minify: true, legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [noCanvas]
+});
+let pdfWorkerJs = pdfWorker.outputFiles[0].text.replace(/^\/\/ .*$/gm, line => line.includes(BUILDER) || line.includes(MCP) ? '' : line);
+if (pdfWorkerJs.includes(BUILDER)) die('the PDF reader bundle holds a path from this machine');
+if (pdfWorkerJs.includes('@napi-rs/canvas') || !pdfWorkerJs.includes(NO_CANVAS)) die('the PDF reader bundle could still load the native drawing package');
+
 // 3. what goes in the folder: {relative path: Buffer}
 const files = {};
 const put = (rel, data) => { files[rel] = Buffer.isBuffer(data) ? data : Buffer.from(data); };
 const json = v => JSON.stringify(v, null, 2) + '\n';
 put('mcp/lib/server.mjs', serverJs);
+put('mcp/lib/pdf-worker.mjs', pdfWorkerJs);
+const CMAPS = path.join(MCP, 'node_modules', 'pdfjs-dist', 'cmaps');
+for (const f of fs.readdirSync(CMAPS).sort()) put('mcp/pdfjs/cmaps/' + f, fs.readFileSync(path.join(CMAPS, f)));
 put('mcp/package.json', json({name: PKG.name, version: PKG.version, private: true, type: 'module', engines: PKG.engines}));
 put('mcp/dist/bridge.js', fs.readFileSync(path.join(MCP, 'dist', 'bridge.js')));
 put('mcp/dist/card-view.html', fs.readFileSync(path.join(MCP, 'dist', 'card-view.html')));
@@ -81,12 +103,12 @@ if (!fs.existsSync(basePage)) die(`${basePage} is missing: run python -I plugin_
 put('packs/base/dist/report-builder.html', fs.readFileSync(basePage));
 for (const f of ['LICENSE', 'NOTICE']) put(f, fs.readFileSync(path.join(BUILDER, f)));
 
-// THIRD-PARTY-LICENSES.txt: the licence text of every npm package bundled into mcp/lib/server.mjs and mcp/dist/bridge.js
+// THIRD-PARTY-LICENSES.txt: the licence text of every npm package bundled into mcp/lib/server.mjs, mcp/lib/pdf-worker.mjs and mcp/dist/bridge.js
 // (and card-view.html, which bundles the same packages as the bridge). esbuild drops the packages' own licence files,
 // and their MIT, ISC and Apache-2.0 licences ask for the notice to travel with the code. The package list comes from
 // esbuild's metafile, so a new dependency is picked up without editing this file.
 const pkgOf = f => { const s = f.split('node_modules/').pop().split('/'); return s[0].startsWith('@') ? s[0] + '/' + s[1] : s[0]; };
-const bundled = new Set(Object.keys(server.metafile.inputs).filter(f => f.includes('node_modules/')).map(pkgOf));
+const bundled = new Set([...Object.keys(server.metafile.inputs), ...Object.keys(pdfWorker.metafile.inputs)].filter(f => f.includes('node_modules/')).map(pkgOf));
 for (const entry of [path.join(MCP, 'bridge', 'bridge.js'), path.join(MCP, 'view', 'card.js')]){
   const r = await build({entryPoints: [entry], bundle: true, write: false, metafile: true, format: 'iife', platform: 'browser', logLevel: 'silent'});
   for (const f of Object.keys(r.metafile.inputs)) if (f.includes('node_modules/')) bundled.add(pkgOf(f));
@@ -101,7 +123,7 @@ for (const name of [...bundled].sort()){
 }
 put('THIRD-PARTY-LICENSES.txt', `Third-party code in this plugin
 
-mcp/lib/server.mjs, mcp/dist/bridge.js and mcp/dist/card-view.html bundle the npm packages below (written by
+mcp/lib/server.mjs, mcp/lib/pdf-worker.mjs, mcp/dist/bridge.js and mcp/dist/card-view.html bundle the npm packages below (written by
 npm run pack:openai in the Report Builder repository's mcp/ folder). Each package's licence text follows, as it
 ships in the package. See also NOTICE.
 
@@ -193,12 +215,14 @@ put('README.md', `# Report Builder for the ChatGPT desktop app
 An evidence-first report builder for CTI analysts, in the ChatGPT desktop app. It opens a report's builder beside the
 chat (evidence cards with word-for-word quotes, a plan, and the draft) and saves everything in the report's own folder
 on your computer. ChatGPT can read your drafts, search your cards, check a quote word for word and suggest edits that
-you accept or dismiss. The AI Attack Framework report comes with it as a worked example.
+you accept or dismiss. It can register a source from a link or a PDF on your disk, and export a draft as Markdown,
+HTML or a Word document. The AI Attack Framework report comes with it as a worked example.
 
-- **Needs:** the ChatGPT desktop app and Node.js 20 or later. The server runs on your computer; nothing is sent
-  anywhere except what ChatGPT reads to help you.
+- **Needs:** the ChatGPT desktop app and Node.js 20 or later (22.13 or later to read a PDF as a source). The server
+  runs on your computer; nothing is sent anywhere except what ChatGPT reads to help you, and it fetches a web page
+  only when you ask for one as a source.
 - **Install:** ${REPO}/blob/main/mcp/INSTALL.md, "ChatGPT desktop app".
-- **Status:** new for this release; report problems at ${REPO}/issues.
+- **Problems:** report them at ${REPO}/issues.
 - **Licence:** Apache License 2.0 (\`LICENSE\`). Third-party code: \`NOTICE\` and \`THIRD-PARTY-LICENSES.txt\`.
 
 This folder is generated by \`mcp/pack-openai.js\` (\`npm run pack:openai\` in \`mcp/\`). Do not edit it: change the

@@ -10,7 +10,8 @@ import {fileURLToPath} from 'node:url';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import {makeFixture} from './fixture.js';
-import {exportName} from '../lib/ops-export.js';
+import {exportName, saveExport, EXPORT_MAX} from '../lib/ops-export.js';
+import {EXPORT} from '../lib/export-input.js';
 import {chatMessage, fenceData, CHAT_CONTEXT_MAX} from '../bridge/host-extras.js';
 
 const MCP = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -67,8 +68,39 @@ test('downloads.save writes into the report\'s exports folder and says where', a
   assert.equal(s.path, path.join(fx.reports, 'my-report', 'exports', 'pack.json'), 'a standalone report: <reports>/<id>/exports');
 });
 
+test('downloads.save takes a Word file as base64 with a flag, and writes the bytes it decodes to', async () => {
+  const docx = Buffer.from(EXPORT.toDocx(EXPORT.exportModel({pack: {title: 'Demo'}, draft: {name: 'Draft', sections: [{id: 's1', title: 'One', elements: [{uid: 'n1', kind: 'note', text: 'Text é.'}]}]}})));
+  const dir = path.join(fx.research, 'working-drafts', 'demo-item', 'exports'), want = path.join(dir, 'demo-draft-2026-12-04.docx');
+  const r = value(await call(client, 'rb_downloads_save', {report: 'demo', filename: 'demo-draft-2026-12-04.docx', data: docx.toString('base64'), encoding: 'base64'}));
+  assert.deepEqual(r, {saved: true, path: want});
+  assert.deepEqual(fs.readFileSync(want), docx, 'the bytes, not the base64 text');
+  const again = value(await call(client, 'rb_downloads_save', {report: 'demo', filename: 'demo-draft-2026-12-04.docx', data: docx.toString('base64'), encoding: 'base64'}));
+  assert.equal(again.path, path.join(dir, 'demo-draft-2026-12-04 (2).docx'), 'never overwrites');
+  const before = fs.readdirSync(dir).sort();
+  const b64 = docx.toString('base64');
+  for (const [args, code] of [
+    [{filename: 'a.docx', data: b64}, 'invalid_data'], [{filename: 'a.docx', data: b64, encoding: 'utf8'}, 'invalid_data'], // a Word file is never saved as text
+    [{filename: 'a.md', data: b64, encoding: 'base64'}, 'invalid_data'], [{filename: 'a.json', data: 'e30=', encoding: 'base64'}, 'invalid_data'], // and text never from base64
+    [{filename: 'a.docx', data: '', encoding: 'base64'}, 'invalid_data'], [{filename: 'a.docx', data: b64.slice(0, 40) + ' ' + b64.slice(41), encoding: 'base64'}, 'invalid_data'],
+    [{filename: 'a.docx', data: b64.slice(0, 41), encoding: 'base64'}, 'invalid_data'], [{filename: 'a.docx', data: b64.slice(0, 40).replace(/.$/, '-'), encoding: 'base64'}, 'invalid_data'],
+    [{filename: 'a.docx', data: '=' + b64.slice(1, 40), encoding: 'base64'}, 'invalid_data'],
+    [{filename: 'a.docx', data: Buffer.from('MZ not a zip file, only bytes that look like nothing').toString('base64'), encoding: 'base64'}, 'invalid_data'], // not a zip: not a Word file
+    [{filename: '../a.docx', data: b64, encoding: 'base64'}, 'invalid_filename'], [{filename: 'a.docx.exe', data: b64, encoding: 'base64'}, 'invalid_filename'], [{filename: 'a.docm', data: b64, encoding: 'base64'}, 'invalid_filename'],
+  ]) assert.equal(errCode(await call(client, 'rb_downloads_save', {report: 'demo', ...args})), code, JSON.stringify(args).slice(0, 120));
+  assert.ok((await call(client, 'rb_downloads_save', {report: 'demo', filename: 'a.docx', data: b64, encoding: 'hex'})).isError, 'an encoding that is not one');
+  assert.deepEqual(fs.readdirSync(dir).sort(), before, 'a refused export writes nothing');
+  for (const f of [want, again.path]) fs.rmSync(f);
+  // the 20 MB limit is on the decoded bytes (base64 is a third longer). Called directly: one stdio message carries 10 MB at most
+  const big = n => Buffer.concat([Buffer.from([0x50, 0x4B, 3, 4]), Buffer.alloc(n - 4)]).toString('base64'), tmp = path.join(fx.root, 'limit');
+  assert.throws(() => saveExport(tmp, 'big.docx', big(EXPORT_MAX + 1), 'base64'), e => e.code === 'too_large');
+  assert.throws(() => saveExport(tmp, 'big.docx', big(EXPORT_MAX + 3), 'base64'), e => e.code === 'too_large');
+  assert.equal(fs.statSync(saveExport(tmp, 'near.docx', big(EXPORT_MAX), 'base64').path).size, EXPORT_MAX);
+  assert.deepEqual(fs.readdirSync(tmp), ['near.docx']);
+  fs.rmSync(tmp, {recursive: true});
+});
+
 test('downloads.save refuses anything but a plain file name', async () => {
-  for (const f of ['../escape.md', '..\\escape.md', 'sub/x.md', '/abs.md', 'C:\\x.md', 'C:x.md', '..', '', 'x.exe', 'x.html', 'CON.md', 'nul.json', 'x.md ', 'a?b.md', 'a\u0000.md']){
+  for (const f of ['../escape.md', '..\\escape.md', 'sub/x.md', '/abs.md', 'C:\\x.md', 'C:x.md', '..', '', 'x.exe', 'x.htm', 'x.svg', 'x.html.exe', 'CON.md', 'nul.json', 'x.md ', 'a?b.md', 'a\u0000.md']){
     assert.equal(errCode(await call(client, 'rb_downloads_save', {report: 'demo', filename: f, data: 'x'})), 'invalid_filename', JSON.stringify(f));
   }
   assert.equal(errCode(await call(client, 'rb_downloads_save', {report: 'nope', filename: 'x.md', data: 'x'})), 'unknown_report');

@@ -1,0 +1,15 @@
+{
+ "id": "u-weekly-note",
+ "name": "Weekly note",
+ "audience": "Tactical (SOC, detection engineers)",
+ "format": "Short version or blog",
+ "about": "The weekly note for the SOC.",
+ "pirs": ["What changed this week?"],
+ "sections": [
+  {"heading": "Summary", "guide": "Three lines at most.", "required": true},
+  {"heading": "Detections", "guide": "One row per detection.", "required": false, "table": "| Detection | Status |\n| --- | --- |\n| | |"}
+ ],
+ "rules": {"length": "600 words", "include": "Detections that shipped.", "exclude": "Vendor news.", "actions": "Start each action with a verb."},
+ "uses": [{"audience": "SOC", "decisions": "What to tune this week.", "data": ["New detections"]}],
+ "updatedAt": "2026-12-01T00:00:00.000Z"
+}
