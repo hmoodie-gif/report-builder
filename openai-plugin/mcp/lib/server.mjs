@@ -36020,18 +36020,17 @@ function saveSource(store, rec, text) {
   return doc;
 }
 function cardKeys(c) {
-  const out = /* @__PURE__ */ new Set(), scan = (v) => {
-    if (typeof v !== "string") return;
-    for (const m of v.matchAll(GROUP)) for (const part of m[1].split(";")) {
-      const x = ITEM.exec(part);
-      if (x) out.add(x[1]);
-    }
-  };
-  scan(c.citation);
-  scan(c.cite);
-  scan(c.cquoteFooter);
+  const out = /* @__PURE__ */ new Set(), str3 = (k) => typeof c[k] === "string" ? c[k] : "";
+  const groups = groupKeys(str3("citation")), srcKey = SRC_KEY.test(str3("source").trim()) ? str3("source").trim() : "", head = groups[0] || srcKey;
+  for (const k of groups) out.add(k);
+  if (head && (str3("quote").trim() || str3("loc").trim())) out.add(head);
+  if (str3("cquote").trim()) {
+    const f = groupKeys(str3("cquoteFooter"))[0] || head;
+    if (f) out.add(f);
+  }
+  for (const k of groupKeys(str3("cite"))) out.add(k);
   for (const e of Array.isArray(c.cites) ? c.cites : []) if (e && SRC_KEY.test(String(e.key || ""))) out.add(e.key);
-  if (!out.size && typeof c.source === "string" && SRC_KEY.test(c.source.trim())) out.add(c.source.trim());
+  if (!out.size && srcKey) out.add(srcKey);
   return out;
 }
 function citedBy(store, key) {
@@ -36153,7 +36152,7 @@ Nothing was deleted (in_use): ${cites.length} card${cites.length === 1 ? " cites
     }
   });
 }
-var SRC_KEY, SRC_KINDS, SRC_CHUNK, SRC_TEXT_MAX, SRC_CHUNKS_MAX, URL_OK, textPath, jsonBytes, fields, sourceShape2, textArg, headOf, GROUP, ITEM, brief;
+var SRC_KEY, SRC_KINDS, SRC_CHUNK, SRC_TEXT_MAX, SRC_CHUNKS_MAX, URL_OK, textPath, jsonBytes, fields, sourceShape2, textArg, headOf, GROUP, ITEM, groupKeys, brief;
 var init_source_tools = __esm({
   "lib/source-tools.js"() {
     init_zod();
@@ -36184,6 +36183,15 @@ var init_source_tools = __esm({
     };
     GROUP = /\[([^\[\]]{3,2000})\]/g;
     ITEM = /^\s*([A-Za-z][A-Za-z0-9-]{2,63})\s*(?:,|$)/;
+    groupKeys = (v) => {
+      const out = [];
+      if (typeof v !== "string") return out;
+      for (const m of v.slice(0, 2e4).matchAll(GROUP)) for (const part of m[1].split(";")) {
+        const x = ITEM.exec(part);
+        if (x) out.push(x[1]);
+      }
+      return out;
+    };
     brief = (d) => ({
       key: d.key,
       title: clip(d.title || "", 200),
@@ -36253,7 +36261,7 @@ function deletedIds(store) {
 function registerCardWriteTools(server, { reports, asData: asData2, assistant = "Claude" }) {
   server.registerTool("add_cards", {
     title: "Add evidence cards to a report",
-    description: "Adds up to 50 evidence cards to a standalone report's library (a report made in the report builder, not one built from a research folder). One point per card: `type` (one of the report's card types, by default incident, finding, analysis, source, limit, module, conflict, vuln), `title` (the point in plain words), `quote` copied word for word from the source text (never typed from memory, never tidied; leave it out when there is no quotable sentence), `source`, `loc` (p. N, or the section for a web page), `citation` ([citekey, loc]), `body` (the analyst's summary, never a quote), `links` for a web source, and `cites` when the point rests on more than one quote or source (one card may cite many sources). Pass the source's full text as `source_text`: every quote is checked word for word against it, under its `loc` when the text has page or section markers (the builder's one rule: the words and their order; case, punctuation, quote marks, dashes and spacing are forgiven). A quote that fails is still written, with a flag the analyst sees; never drop or reword it. Leave `id` out to get the next free id in the report's pattern (worked out from its cards: prefix, separator, zero padding, per type); a given id that breaks the pattern, skips numbers or adds a suffix is written with a warning and the next free id suggested. Ids are never reused unless `replace` is set. Titles, subtitles and bodies are checked for live indicators (IP addresses, domains, URLs that are not defanged) and each is reported with its defanged form: fix those fields with replace; a quote is never edited, so a quote with a live indicator gets its own warning (pick another sentence if it matters). The result lists the ids actually written: use them in later cross-references. The open builder shows new cards at once.",
+    description: "Adds up to 50 evidence cards to a standalone report's library (a report made in the report builder, not one built from a research folder). One point per card: `type` (one of the report's card types, by default incident, finding, analysis, source, limit, module, conflict, vuln), `title` (the point in plain words), `quote` copied word for word from the source text (never typed from memory, never tidied; leave it out when there is no quotable sentence), `source`, `loc` (p. N, or the section for a web page), `citation` ([citekey, loc]), `body` (the analyst's summary, never a quote), `links` for a web source, and `cites` when the point rests on more than one quote or source (one card may cite many sources). Pass the source's full text as `source_text`, and its register entry as `register` (citekey, title, publisher, date, link, accessed, licence note, kind) so the report's Sources register holds it for the page's quote check and references list (a registered citekey is left as it is; list_sources shows the register): every quote is checked word for word against it, under its `loc` when the text has page or section markers (the builder's one rule: the words and their order; case, punctuation, quote marks, dashes and spacing are forgiven). A quote that fails is still written, with a flag the analyst sees; never drop or reword it. Leave `id` out to get the next free id in the report's pattern (worked out from its cards: prefix, separator, zero padding, per type); a given id that breaks the pattern, skips numbers or adds a suffix is written with a warning and the next free id suggested. Ids are never reused unless `replace` is set. Titles, subtitles and bodies are checked for live indicators (IP addresses, domains, URLs that are not defanged) and each is reported with its defanged form: fix those fields with replace; a quote is never edited, so a quote with a live indicator gets its own warning (pick another sentence if it matters). The result lists the ids actually written: use them in later cross-references. The open builder shows new cards at once.",
     inputSchema: external_exports.object({
       report: external_exports.string().max(40).describe("The report id (list_drafts gives them)."),
       cards: external_exports.array(cardShape).min(1).max(BATCH_MAX),

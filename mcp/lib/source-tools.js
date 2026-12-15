@@ -79,13 +79,20 @@ export function saveSource(store, rec, text){
   return doc;
 }
 
-// The citekeys a card names: its citation and cite groups ([key, loc; key2, loc]), cites[].key, cquoteFooter, and its source when that is a citekey
+// The citekeys a card names, picked as the page's srcsOfCard picks them (engine/template.html; keep the two in step): its citation
+// groups ([key, loc; key2, loc]); its source when that is a citekey and carries the headline quote or location with no citation;
+// the cquote's footer key (or that headline key) when it has a cquote; its cite groups; cites[].key; and its source when nothing else names one
 const GROUP = /\[([^\[\]]{3,2000})\]/g, ITEM = /^\s*([A-Za-z][A-Za-z0-9-]{2,63})\s*(?:,|$)/;
+const groupKeys = v => { const out = []; if (typeof v !== 'string') return out; for (const m of v.slice(0, 20000).matchAll(GROUP)) for (const part of m[1].split(';')){ const x = ITEM.exec(part); if (x) out.push(x[1]); } return out; };
 export function cardKeys(c){
-  const out = new Set(), scan = v => { if (typeof v !== 'string') return; for (const m of v.matchAll(GROUP)) for (const part of m[1].split(';')){ const x = ITEM.exec(part); if (x) out.add(x[1]); } };
-  scan(c.citation); scan(c.cite); scan(c.cquoteFooter);
+  const out = new Set(), str = k => typeof c[k] === 'string' ? c[k] : '';
+  const groups = groupKeys(str('citation')), srcKey = SRC_KEY.test(str('source').trim()) ? str('source').trim() : '', head = groups[0] || srcKey;
+  for (const k of groups) out.add(k);
+  if (head && (str('quote').trim() || str('loc').trim())) out.add(head);
+  if (str('cquote').trim()){ const f = groupKeys(str('cquoteFooter'))[0] || head; if (f) out.add(f); }
+  for (const k of groupKeys(str('cite'))) out.add(k);
   for (const e of Array.isArray(c.cites) ? c.cites : []) if (e && SRC_KEY.test(String(e.key || ''))) out.add(e.key);
-  if (!out.size && typeof c.source === 'string' && SRC_KEY.test(c.source.trim())) out.add(c.source.trim());
+  if (!out.size && srcKey) out.add(srcKey);
   return out;
 }
 export function citedBy(store, key){ return store.list('cards', 5000).filter(d => d.data && typeof d.data === 'object' && cardKeys(d.data).has(key)).map(d => d.id); }
