@@ -5889,7 +5889,8 @@ const DOC_SYNCS = [plSync, flSync];
 /* ---------- Blueprints and per-draft settings (public #7, #8) ----------
    The built-in blueprints are report templates (engine/blueprints/blueprints.json, inlined by build.py) in groups (BP.groups, each blueprint's `group`):
    "CTI Blueprints", adapted from CTI Blueprints (MITRE Center for Threat-Informed Defense, Apache-2.0): Executive, Campaign, Intrusion analysis,
-   Threat actor profile; and "By audience", the builder's own starters, one per audience level. Each has its use cases (audience, key decisions,
+   Threat actor profile; "By audience", the builder's own starters, one per audience level; and "By subject", the builder's own
+   Vulnerability exploitation, after CSAF, VEX, SSVC, the KEV catalogue and NIST SP 800-40. Each has its use cases (audience, key decisions,
    decision-enabling data points), the questions the report must answer (pirs) and its sections with guidance and, for some sections, a table;
    a starter also has the authoring rules. bpGroups() is the one place the groups are worked out: every list of built-in blueprints is drawn from it.
    A draft can follow one: its sections follow the blueprint's by `fw` = "bp.<blueprint>.<n>" and show the guidance where a Section plan's guide would.

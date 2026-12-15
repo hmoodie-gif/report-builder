@@ -27,7 +27,7 @@ export function readPlan(reports, r){
 // The blueprint each draft follows (meta/draftopts), built-in or one of the report's own (blueprints/<id>, DATA-MODEL.md "Blueprints").
 // -> {drafts: [{draft, blueprint, name?, from, archived?, questions?}], blueprints: {<id>: the blueprint}} or null when no draft follows one.
 // questions: the question check for that draft (draftQuestions): each question of its blueprint with the sections linked to it and its state.
-// A built-in blueprint says the group the page lists it under (group: "CTI Blueprints" or "By audience").
+// A built-in blueprint says the group the page lists it under (group: "CTI Blueprints", "By audience" or "By subject").
 // Only drafts in the draft list (meta/drafts) are named: meta/draftopts keeps the settings of deleted drafts.
 // from: "built-in", "report" (one of the report's own), "newer" (one of the report's own, saved by a newer builder: not read) or
 // "gone" (one of the report's own that is no longer there, or is not a blueprint: the draft keeps its sections).
