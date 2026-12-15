@@ -8,6 +8,7 @@ import {registerCardTools} from './card-view.js'; // one card or section inline 
 import {registerEditTools, registerSettingsTools} from './edits.js'; // the edit setting, apply_edit, ChatGPT's settings page (#144)
 import {registerPlanTools} from './plan-tools.js'; // read_plan, suggest_plan (#145)
 import {registerCardWriteTools} from './card-tools.js'; // add_cards (#145)
+import {registerSourceTools} from './source-tools.js'; // list_sources, add_source, update_source, delete_source
 import {OPENAI_GLOBAL_ENTRYPOINT, ICONS} from './openai.js';
 
 // Text from files on disk shown to the model: JSON in a fenced block, with a note that it is data.
@@ -97,5 +98,6 @@ export function registerModelTools(server, {reports, resourceUri, host = 'claude
   registerEditTools(server, {reports, asData, assistant}); // apply_edit, get_edit_setting (#144)
   registerPlanTools(server, {reports, asData, assistant}); // read_plan, suggest_plan (#145)
   registerCardWriteTools(server, {reports, asData, assistant}); // add_cards (#145), delete_card and restore_card (public #5), standalone reports only
+  registerSourceTools(server, {reports, asData}); // the Sources register: list_sources, add_source, update_source, delete_source; standalone reports only
   if (openai) registerSettingsTools(server, {reports}); // the plugin's settings page in ChatGPT (#144)
 }
