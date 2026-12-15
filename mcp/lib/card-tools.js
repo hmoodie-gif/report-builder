@@ -11,6 +11,7 @@ import {createRequire} from 'node:module';
 import {z} from 'zod';
 import {ToolError, clip, QUOTES, FORMATS} from './evidence.js';
 import {UNTRUSTED} from './draft-tools.js';
+import {sourceShape, saveSource, cleanRecord as cleanSource, SRC_KEY} from './source-tools.js';
 
 export const DEFANG = createRequire(import.meta.url)('../../lib/defang.js');
 
@@ -102,10 +103,11 @@ export function registerCardWriteTools(server, {reports, asData, assistant = 'Cl
       report: z.string().max(40).describe('The report id (list_drafts gives them).'),
       cards: z.array(cardShape).min(1).max(BATCH_MAX),
       source_text: z.string().max(SOURCE_MAX).optional().describe('The full text of the source the quotes come from, to check them against.'),
-      replace: z.boolean().optional().describe('Replace cards whose ids exist (only when the analyst asked).')
+      replace: z.boolean().optional().describe('Replace cards whose ids exist (only when the analyst asked).'),
+      register: sourceShape.optional().describe('The source the quotes come from, to add to the report\'s Sources register with source_text as its text (word for word, with its location markers), when its citekey is not registered yet. A registered citekey is left as it is (update_source changes it).')
     }),
     annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false}
-  }, async ({report, cards, source_text, replace}) => {
+  }, async ({report, cards, source_text, replace, register}) => {
     try {
       const r = reports.get(report);
       if (r.kind !== 'standalone') throw new ToolError('built_report', `${r.title}'s cards come from its build (its report folder's registers), so cards cannot be added here`);
@@ -140,6 +142,13 @@ export function registerCardWriteTools(server, {reports, asData, assistant = 'Cl
         if (!c.title.trim()) throw new ToolError('invalid_title', `${c.id}: give the title`);
         for (const l of c.links || []) if (!/^https?:\/\//i.test(l.url)) throw new ToolError('invalid_link', `${c.id}: links are http(s) only`);
       }
+      if (register && !SRC_KEY.test(String(register.key || ''))) throw new ToolError('invalid_key', `register: not a citekey: ${clip(register.key, 64)}`);
+      if (register && !source_text) throw new ToolError('no_source_text', 'register needs source_text: the source is registered with its text');
+      let registered = null;
+      if (register){ // the source first, so the open page can check the new cards' quotes against it at once
+        if (store.get('sources/' + register.key).exists) registered = {key: register.key, written: false};
+        else { const d = saveSource(store, cleanSource(register), source_text); registered = {key: d.key, written: true, chunks: d.text ? d.text.chunks : 0, chars: d.text ? d.text.chars : 0}; }
+      }
       const at = new Date().toISOString(), out = [];
       for (const c of cards){
         const doc = {...c}; delete doc.id; delete doc.assigned;
@@ -164,9 +173,10 @@ export function registerCardWriteTools(server, {reports, asData, assistant = 'Cl
       const say = [`${out.length} card${out.length === 1 ? '' : 's'} added to report ${r.id} (ids written: ${out.map(x => x.id).join(', ')}); the open builder shows them now.`,
         flagged.length ? `${flagged.length} flagged: tell the analyst which, and why.` : '',
         idw.length ? `${idw.length} id${idw.length === 1 ? '' : 's'} break the report's pattern (see id_warnings): tell the analyst; a wrong id can be taken out with delete_card.` : '',
+        registered ? (registered.written ? `Source ${registered.key} added to the Sources register with its text.` : `Source ${registered.key} was already in the Sources register and was left as it is.`) : '',
         liveN.length ? `${liveN.length} card${liveN.length === 1 ? ' has' : 's have'} live indicators (see live_indicators, each with its defanged form): fix the title, sub or body with replace${liveQ.length ? '; a quote is never edited, so tell the analyst about live indicators inside quotes' : ''}.` : ''].filter(Boolean).join(' ');
       return {content: [{type: 'text', text: `${UNTRUSTED}\n${asData('Cards written', {cards: out, next_free_ids: next})}\n${say}`}],
-        structuredContent: {report: r.id, cards: out, next_free_ids: next}};
+        structuredContent: {report: r.id, cards: out, next_free_ids: next, ...(registered ? {registered} : {})}};
     } catch (e) { return {isError: true, content: [{type: 'text', text: `${e && e.message || e} (${(e && e.code) || 'error'})`}]}; }
   });
 
